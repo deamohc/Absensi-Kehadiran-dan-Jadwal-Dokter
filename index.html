@@ -412,7 +412,7 @@
             </div>
 
             <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
-                <span class="font-bold"><i class="fa-solid fa-note-sticky mr-1"></i> Catatan Operasional:</span>
+                <span class="font-bold"><i class="fa-solid fa-note-sticky mr-1"></i> Catatan Operasional (<span id="modal-note-period">Oktober 2026</span>):</span>
                 <span id="modal-general-note">-</span>
             </div>
 
@@ -482,7 +482,7 @@
                     <label for="edit-profile-puskesmas" class="text-teal-900 font-semibold cursor-pointer">Terapkan Penyesuaian Shift Sore Puskesmas (Masuk 16.30)</label>
                 </div>
                 <div>
-                    <label class="block text-slate-600 font-medium mb-1">Catatan Operasional:</label>
+                    <label class="block text-slate-600 font-medium mb-1">Catatan Operasional (<span id="edit-profile-period-label">Oktober 2026</span>):</label>
                     <textarea id="edit-profile-ket" rows="2" class="w-full border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
                 </div>
                 <div class="pt-2 flex justify-end gap-2">
@@ -522,7 +522,7 @@
                     <label for="edit-is-puskesmas" class="text-teal-900 font-semibold cursor-pointer">Shift Sore Puskesmas (Batas masuk 16.30)</label>
                 </div>
                 <div>
-                    <label class="block text-slate-600 font-medium mb-1">Catatan Keterangan:</label>
+                    <label class="block text-slate-600 font-medium mb-1">Catatan Keterangan Bulan Ini:</label>
                     <input type="text" id="edit-ket" class="w-full border border-slate-300 rounded-lg p-2">
                 </div>
                 <div class="pt-2 flex justify-end gap-2">
@@ -909,6 +909,9 @@
                 if (!doc.attendanceByPeriod) {
                     doc.attendanceByPeriod = { "2026-10": doc.attendance ? [...doc.attendance] : [] };
                 }
+                if (!doc.ketByPeriod) {
+                    doc.ketByPeriod = { "2026-10": doc.ket || "" };
+                }
                 if (doc.ket && doc.ket.toLowerCase().includes('puskesmas')) doc.isPuskesmas = true;
             });
         }
@@ -919,6 +922,22 @@
             if (!doc.attendanceByPeriod) doc.attendanceByPeriod = {};
             if (!doc.attendanceByPeriod[key]) doc.attendanceByPeriod[key] = [];
             return doc.attendanceByPeriod[key];
+        }
+
+        function getDoctorPeriodKet(doc) {
+            const key = getPeriodKey();
+            if (!doc.ketByPeriod) doc.ketByPeriod = {};
+            if (doc.ketByPeriod[key] === undefined) {
+                doc.ketByPeriod[key] = (key === "2026-10") ? (doc.ket || "") : "";
+            }
+            return doc.ketByPeriod[key];
+        }
+
+        function setDoctorPeriodKet(doc, val) {
+            const key = getPeriodKey();
+            if (!doc.ketByPeriod) doc.ketByPeriod = {};
+            doc.ketByPeriod[key] = val;
+            doc.ket = val;
         }
 
         function changePeriod() {
@@ -1097,7 +1116,8 @@
             const pulangParts = String(dayRecord.pulang || '').split('//').map(s => s.trim()).filter(Boolean);
             const sessionCount = Math.max(datangParts.length, pulangParts.length, 1);
 
-            const isPuskesmas = Boolean(dayRecord.isPuskesmas || doc.isPuskesmas || (doc.ket && doc.ket.toLowerCase().includes('puskesmas')));
+            const periodKet = getDoctorPeriodKet(doc);
+            const isPuskesmas = Boolean(dayRecord.isPuskesmas || doc.isPuskesmas || (periodKet && periodKet.toLowerCase().includes('puskesmas')));
             const results = [];
 
             for (let i = 0; i < sessionCount; i++) {
@@ -1156,7 +1176,7 @@
         function normalizeDoctorNameTokens(name) {
             return String(name || '')
                 .toLowerCase()
-                .replace(/\b(drg|dr|sp\.[a-z]+|hj|h)\b\.?/gi, '')
+                .replace(/(drg|dr|sp\.[a-z]+|hj|h)\.?/gi, '')
                 .replace(/[^a-z\s]/g, ' ')
                 .split(/\s+/)
                 .filter(t => t.length >= 2);
@@ -1231,7 +1251,7 @@
                         } else if (presentOnSlot.length > 0) {
                             status = 'SUBSTITUTED';
                             actualDoctorNames = presentOnSlot.map(p => `${p.doc.name} (${p.doc.status})`);
-                            detailNote = presentOnSlot.map(p => p.doc.ket).filter(Boolean).join(' | ') || `Digantikan oleh ${presentOnSlot[0].doc.name}`;
+                            detailNote = presentOnSlot.map(p => getDoctorPeriodKet(p.doc)).filter(Boolean).join(' | ') || `Digantikan oleh ${presentOnSlot[0].doc.name}`;
                         } else {
                             status = 'EMPTY';
                             detailNote = 'Tidak ada catatan kehadiran maupun dokter pengganti pada tanggal ini.';
@@ -1367,7 +1387,7 @@
 
                 const matchedDocObj = doctorsState.find(d => d.clinic.toUpperCase() === item.clinicCode && isDoctorNameMatch(item.scheduledDoctor, d.name));
                 const actionBtn = item.status === 'EMPTY'
-                    ? `<button onclick="quickFillMissingShift('${item.clinicCode}', '${item.scheduledDoctor.replace(/'/g, "\\'")}', ${item.day}, '${item.shiftType}', ${matchedDocObj ? matchedDocObj.id : 'null'})" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-[11px] transition inline-flex items-center gap-1 shadow-sm"><i class="fa-solid fa-plus"></i> Input Absen</button>`
+                    ? `<button onclick="quickFillMissingShift('${item.clinicCode}', '${item.scheduledDoctor.replace(/'/g, "\'")}', ${item.day}, '${item.shiftType}', ${matchedDocObj ? matchedDocObj.id : 'null'})" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-[11px] transition inline-flex items-center gap-1 shadow-sm"><i class="fa-solid fa-plus"></i> Input Absen</button>`
                     : `<span class="text-slate-400 text-[11px]">Terverifikasi</span>`;
 
                 tr.innerHTML = `
@@ -1416,6 +1436,7 @@
             const fullPeriod = `${monthNames[selectedMonth]} ${selectedYear}`;
             const rows = doctorsState.map((doc, idx) => {
                 const attList = getDoctorPeriodAttendance(doc);
+                const periodKet = getDoctorPeriodKet(doc);
                 let shifts = 0, late = 0, early = 0;
                 attList.forEach(a => {
                     const res = evaluateDayRecord(doc, a);
@@ -1425,7 +1446,7 @@
                 return {
                     No: idx + 1, Periode: fullPeriod, Nama_Dokter: doc.name, Poli: doc.position, Status: doc.status,
                     Klinik: doc.clinic, Aturan_Puskesmas_1630: doc.isPuskesmas ? 'Ya' : 'Tidak',
-                    Total_Shift: shifts, OnTime_Rate: onTimePct, Terlambat_Lebih_10m: late, Pulang_Lebih_Awal: early, Catatan_Operasional: doc.ket || '-'
+                    Total_Shift: shifts, OnTime_Rate: onTimePct, Terlambat_Lebih_10m: late, Pulang_Lebih_Awal: early, Catatan_Operasional: periodKet || '-'
                 };
             });
             const ws = XLSX.utils.json_to_sheet(rows);
@@ -1587,11 +1608,12 @@
             let rowCount = 0;
             filteredDoctors.forEach((doc) => {
                 const periodAtt = getDoctorPeriodAttendance(doc);
+                const periodKet = getDoctorPeriodKet(doc);
                 let attRecords = periodAtt.filter(a => dateVal === 'ALL' || a.day == dateVal);
                 if (attRecords.length === 0 && dateVal !== 'ALL') return;
 
                 let docShiftCount = 0, docLateCount = 0, docEarlyCount = 0;
-                let hasPuskesmasRule = Boolean(doc.isPuskesmas || (doc.ket && doc.ket.toLowerCase().includes('puskesmas')));
+                let hasPuskesmasRule = Boolean(doc.isPuskesmas || (periodKet && periodKet.toLowerCase().includes('puskesmas')));
 
                 attRecords.forEach(a => {
                     let evalRes = evaluateDayRecord(doc, a);
@@ -1604,7 +1626,7 @@
                 if (disciplineVal === 'LATE' && docLateCount === 0) return;
                 if (disciplineVal === 'EARLY' && docEarlyCount === 0) return;
                 if (disciplineVal === 'PUSKESMAS' && !hasPuskesmasRule) return;
-                if (disciplineVal === 'NOTES' && !doc.ket) return;
+                if (disciplineVal === 'NOTES' && !periodKet) return;
 
                 rowCount++; totalDoctors++; totalShifts += docShiftCount; totalLateEvents += docLateCount; totalEarlyEvents += docEarlyCount;
 
@@ -1626,7 +1648,7 @@
                     <td class="py-3 px-4 text-center">${docShiftCount > 0 ? `<span class="px-2 py-0.5 rounded border font-bold text-[11px] ${rateBadgeClass}">${onTimeRate}%</span>` : `<span class="text-slate-400">-</span>`}</td>
                     <td class="py-3 px-4 text-center">${docLateCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">${docLateCount}x Telat</span>` : `<span class="text-slate-400 font-medium">-</span>`}</td>
                     <td class="py-3 px-4 text-center">${docEarlyCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 font-bold text-[11px]">${docEarlyCount}x Cepat</span>` : `<span class="text-slate-400 font-medium">-</span>`}</td>
-                    <td class="py-3 px-4 max-w-xs truncate text-slate-600">${doc.ket ? `<span class="text-amber-700 font-medium"><i class="fa-solid fa-note-sticky text-amber-500 mr-1"></i>${doc.ket}</span>` : '<span class="text-slate-400 italic">-</span>'}</td>
+                    <td class="py-3 px-4 max-w-xs truncate text-slate-600" title="${periodKet || ''}">${periodKet ? `<span class="text-amber-700 font-medium"><i class="fa-solid fa-note-sticky text-amber-500 mr-1"></i>${periodKet}</span>` : '<span class="text-slate-400 italic">-</span>'}</td>
                     <td class="py-3 px-4 text-center">
                         <div class="flex items-center justify-center gap-1.5">
                             <button onclick="openDetailModal(${doc.id})" class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-lg text-xs transition flex items-center gap-1"><i class="fa-solid fa-eye text-xs"></i> Absen</button>
@@ -1817,15 +1839,17 @@
             const doc = doctorsState.find(d => d.id === docId);
             if (!doc) return;
             const fullPeriod = `${monthNames[selectedMonth]} ${selectedYear}`;
+            const periodKet = getDoctorPeriodKet(doc);
             document.getElementById('modal-doc-name').textContent = doc.name;
             document.getElementById('modal-clinic-badge').textContent = `Klinik ${doc.clinic}`;
             document.getElementById('modal-doc-sub').textContent = `${doc.position} • Status: ${doc.status}`;
             document.getElementById('modal-period-label').textContent = monthNames[selectedMonth];
+            document.getElementById('modal-note-period').textContent = fullPeriod;
             document.getElementById('modal-history-period').textContent = fullPeriod;
-            document.getElementById('modal-general-note').textContent = doc.ket || 'Tidak ada catatan khusus.';
+            document.getElementById('modal-general-note').textContent = periodKet || 'Tidak ada catatan khusus.';
 
             const puskBadge = document.getElementById('modal-pusk-badge');
-            if (doc.isPuskesmas || (doc.ket && doc.ket.toLowerCase().includes('puskesmas'))) puskBadge.classList.remove('hidden');
+            if (doc.isPuskesmas || (periodKet && periodKet.toLowerCase().includes('puskesmas'))) puskBadge.classList.remove('hidden');
             else puskBadge.classList.add('hidden');
 
             document.getElementById('modal-add-shift-btn').onclick = () => { closeDetailModal(); openAddAttendanceModal(doc.id); };
@@ -1883,7 +1907,8 @@
             document.getElementById('edit-profile-status').value = doc.status;
             document.getElementById('edit-profile-clinic').value = doc.clinic;
             document.getElementById('edit-profile-puskesmas').checked = Boolean(doc.isPuskesmas);
-            document.getElementById('edit-profile-ket').value = doc.ket || '';
+            document.getElementById('edit-profile-period-label').textContent = `${monthNames[selectedMonth]} ${selectedYear}`;
+            document.getElementById('edit-profile-ket').value = getDoctorPeriodKet(doc) || '';
             document.getElementById('edit-doctor-modal').classList.remove('hidden');
         }
 
@@ -1899,7 +1924,7 @@
             doc.status = document.getElementById('edit-profile-status').value;
             doc.clinic = document.getElementById('edit-profile-clinic').value;
             doc.isPuskesmas = document.getElementById('edit-profile-puskesmas').checked;
-            doc.ket = document.getElementById('edit-profile-ket').value.trim();
+            setDoctorPeriodKet(doc, document.getElementById('edit-profile-ket').value.trim());
             persistDoctorsState();
             closeEditDoctorModal();
             renderApp();
@@ -1918,7 +1943,7 @@
             document.getElementById('edit-datang').value = entry.datang || '';
             document.getElementById('edit-pulang').value = entry.pulang || '';
             document.getElementById('edit-is-puskesmas').checked = Boolean(entry.isPuskesmas || doc.isPuskesmas);
-            document.getElementById('edit-ket').value = doc.ket || '';
+            document.getElementById('edit-ket').value = getDoctorPeriodKet(doc) || '';
             document.getElementById('edit-entry-modal').classList.remove('hidden');
         }
 
@@ -1936,7 +1961,7 @@
                 entry.pulang = document.getElementById('edit-pulang').value.trim();
                 entry.isPuskesmas = document.getElementById('edit-is-puskesmas').checked;
             }
-            doc.ket = document.getElementById('edit-ket').value.trim();
+            setDoctorPeriodKet(doc, document.getElementById('edit-ket').value.trim());
             persistDoctorsState();
             closeEditEntryModal();
             openDetailModal(docId);
@@ -2077,7 +2102,7 @@
             const idxPoli = hRow1.findIndex(h => h.toLowerCase() === 'poli');
             const idxStatus = hRow1.findIndex(h => h.toLowerCase() === 'status');
             const idxKlinik = hRow1.findIndex(h => h.toLowerCase() === 'klinik');
-            const idxKet = hRow1.findIndex(h => h.toLowerCase().includes('ket'));
+            const idxKet = hRow1.findIndex(h => h.toLowerCase().includes('ket') || h.toLowerCase().includes('catatan'));
 
             const dayColMap = [];
             for (let c = 0; c < hRow1.length; c++) {
@@ -2130,17 +2155,26 @@
                 return;
             }
             const key = getPeriodKey();
+            let maxId = doctorsState.reduce((max, d) => Math.max(max, d.id || 0), 100);
+
             parsedDocs.forEach(imp => {
-                let existing = doctorsState.find(d => d.name.toLowerCase() === imp.name.toLowerCase() && d.clinic.toUpperCase() === imp.clinic.toUpperCase());
+                let existing = doctorsState.find(d =>
+                    d.clinic.toUpperCase() === imp.clinic.toUpperCase() &&
+                    (d.name.toLowerCase().trim() === imp.name.toLowerCase().trim() || isDoctorNameMatch(d.name, imp.name))
+                );
                 if (existing) {
+                    existing.name = imp.name;
                     existing.position = imp.position;
                     existing.status = imp.status;
-                    existing.ket = imp.ket || existing.ket;
                     existing.isPuskesmas = imp.isPuskesmas || existing.isPuskesmas;
                     if (!existing.attendanceByPeriod) existing.attendanceByPeriod = {};
                     existing.attendanceByPeriod[key] = imp.attendance;
+                    setDoctorPeriodKet(existing, imp.ket || "");
                 } else {
+                    maxId++;
+                    imp.id = maxId;
                     imp.attendanceByPeriod = { [key]: imp.attendance };
+                    imp.ketByPeriod = { [key]: imp.ket || "" };
                     doctorsState.push(imp);
                 }
             });
@@ -2151,7 +2185,7 @@
             updateSyncStatusUI();
             renderApp();
             renderAuditCrossCheck();
-            showToast(`Berhasil mengimpor ${parsedDocs.length} data dokter untuk ${monthNames[selectedMonth]} ${selectedYear}!`);
+            showToast(`Berhasil mengimpor ${parsedDocs.length} data dokter & catatan untuk ${monthNames[selectedMonth]} ${selectedYear}!`);
         }
 
         function handleLocalAbsenExcelUpload(e) {
@@ -2164,6 +2198,7 @@
                 const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
                 const parsed = parseAttendanceMatrixRows(rows);
                 applyImportedAttendance(parsed, `Excel Lokal (${file.name})`);
+                e.target.value = '';
                 closeSyncModal();
             };
             reader.readAsBinaryString(file);
@@ -2274,6 +2309,7 @@
                 const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
                 const units = parseJadwalMatrixRows(rows);
                 applyImportedSchedules(units, `Excel Lokal (${file.name})`);
+                e.target.value = '';
                 closeSyncModal();
             };
             reader.readAsBinaryString(file);
