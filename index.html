@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Evaluasi Absensi & Jadwal Dokter Klinik</title>
+    <title>Dashboard Evaluasi Absensi & Jadwal Dokter Klinik (Cloud Sync)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -13,12 +13,8 @@
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
         .tab-active { border-bottom: 3px solid #2563eb; color: #2563eb; font-weight: 700; }
         
-        /* Custom Print / PDF Styles */
         @media print {
-            @page {
-                size: A4 landscape;
-                margin: 12mm 15mm;
-            }
+            @page { size: A4 landscape; margin: 12mm 15mm; }
             body {
                 background-color: #ffffff !important;
                 color: #000000 !important;
@@ -26,39 +22,18 @@
                 print-color-adjust: exact !important;
                 font-size: 11px !important;
             }
-            .no-print {
-                display: none !important;
-            }
-            #mainApp {
-                display: none !important;
-            }
-            #printArea {
-                display: block !important;
-                width: 100% !important;
-            }
-            table {
-                width: 100% !important;
-                border-collapse: collapse !important;
-                page-break-inside: auto;
-            }
-            tr {
-                page-break-inside: avoid;
-                page-break-after: auto;
-            }
-            th, td {
-                border: 1px solid #cbd5e1 !important;
-                padding: 6px 8px !important;
-            }
-            th {
-                background-color: #f1f5f9 !important;
-                color: #0f172a !important;
-            }
+            .no-print, #mainApp { display: none !important; }
+            #printArea { display: block !important; width: 100% !important; }
+            table { width: 100% !important; border-collapse: collapse !important; page-break-inside: auto; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+            th, td { border: 1px solid #cbd5e1 !important; padding: 6px 8px !important; }
+            th { background-color: #f1f5f9 !important; color: #0f172a !important; }
         }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800">
 
-    <!-- MAIN INTERACTIVE APP (Hidden during Print/PDF) -->
+    <!-- MAIN INTERACTIVE APP -->
     <div id="mainApp" class="no-print">
         <!-- Navbar -->
         <nav class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
@@ -70,15 +45,25 @@
                         </div>
                         <div>
                             <h1 class="text-lg font-bold text-slate-900 leading-tight">HRD & GA Clinic Monitor</h1>
-                            <p class="text-xs text-slate-500">Evaluasi Absensi & Audit Jadwal Praktik Dokter</p>
+                            <div class="flex items-center gap-2 text-xs">
+                                <span id="syncStatusBadge" class="inline-flex items-center gap-1 text-amber-600 font-medium">
+                                    <i class="fa-solid fa-circle text-[8px]"></i> Mode Lokal (Belum Terhubung URL)
+                                </span>
+                            </div>
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
+                        <button onclick="openConfigModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition" title="Pengaturan URL Apps Script">
+                            <i class="fa-solid fa-link"></i> <span class="hidden sm:inline">URL Sheets</span>
+                        </button>
+                        <button onclick="syncFromGoogleSheets()" id="btnSyncNow" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-2 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-arrows-rotate" id="syncIcon"></i> <span class="hidden sm:inline">Sync Cloud</span>
+                        </button>
                         <button onclick="openPrintModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 shadow-sm transition">
-                            <i class="fa-solid fa-file-pdf"></i> Cetak / Save PDF
+                            <i class="fa-solid fa-file-pdf"></i> Cetak / PDF
                         </button>
                         <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 shadow-sm transition">
-                            <i class="fa-solid fa-file-excel"></i> Export Excel
+                            <i class="fa-solid fa-file-excel"></i> Excel
                         </button>
                     </div>
                 </div>
@@ -137,7 +122,6 @@
             
             <!-- VIEW 1: DASHBOARD -->
             <div id="view-dashboard" class="space-y-6">
-                <!-- KPI Cards -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
                         <div class="text-xs font-semibold text-slate-500 uppercase">Total Shift Terlaksana</div>
@@ -161,7 +145,6 @@
                     </div>
                 </div>
 
-                <!-- Charts & Clinic Summary Table -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm lg:col-span-1">
                         <h3 class="text-sm font-bold text-slate-800 mb-4">Proporsi Status Kehadiran</h3>
@@ -202,7 +185,7 @@
                     <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
                         <div>
                             <h3 class="text-base font-bold text-slate-800">Log Detail Kehadiran Dokter</h3>
-                            <p class="text-xs text-slate-500">Daftar seluruh catatan shift praktik dokter berdasarkan filter aktif</p>
+                            <p class="text-xs text-slate-500">Data tersinkronisasi dengan Google Sheets tab "Absensi"</p>
                         </div>
                         <input type="text" id="searchDoctorInput" onkeyup="renderAbsensiTable()" placeholder="Cari nama dokter..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
@@ -215,7 +198,7 @@
                                     <th class="py-3 px-3">Poli & Shift</th>
                                     <th class="py-3 px-3">Dokter Terjadwal</th>
                                     <th class="py-3 px-3">Dokter Hadir</th>
-                                    <th class="py-3 px-3">Jam Masuk</th>
+                                    <th class="py-3 px-3">Jam Masuk / Pulang</th>
                                     <th class="py-3 px-3">Status</th>
                                     <th class="py-3 px-3 text-right">Aksi</th>
                                 </tr>
@@ -226,7 +209,7 @@
                 </div>
             </div>
 
-            <!-- VIEW 3: AUDIT JADWAL (CROSS-CHECK) -->
+            <!-- VIEW 3: AUDIT JADWAL -->
             <div id="view-audit" class="hidden space-y-4">
                 <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
                     <div class="flex justify-between items-center mb-4">
@@ -265,8 +248,40 @@
                     </div>
                 </div>
             </div>
-
         </main>
+    </div>
+
+    <!-- MODAL PENGATURAN URL APPS SCRIPT -->
+    <div id="configModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 no-print p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="bg-blue-100 text-blue-600 p-2 rounded-lg">
+                        <i class="fa-solid fa-cloud"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900">Koneksi Google Apps Script</h3>
+                </div>
+                <button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">URL Web App (Deploy /exec)</label>
+                    <input type="url" id="appsScriptUrlInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    <p class="text-[11px] text-slate-500 mt-1.5">Tempel URL hasil <strong>Deploy > Web app</strong> dari Google Apps Script Anda. Pastikan akses diatur ke <em>Anyone (Siapa saja)</em>.</p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-600 space-y-1">
+                    <div class="font-bold text-slate-800">Kompatibilitas Kolom Sheet ("Absensi"):</div>
+                    <div>Mendukung struktur kolom Apps Script Anda: <code>Timestamp | Tanggal | Nama Dokter | Jam Masuk | Jam Pulang | Status</code> (serta kolom tambahan Klinik/Poli/Shift jika ada).</div>
+                </div>
+                <div class="flex justify-between items-center pt-2">
+                    <button type="button" onclick="disconnectUrl()" class="text-xs text-rose-600 hover:underline font-semibold">Putuskan Koneksi</button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeConfigModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+                        <button type="button" onclick="saveAndSyncUrl()" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg">Simpan & Tarik Data</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- MODAL INPUT ABSENSI -->
@@ -311,16 +326,20 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Dokter Hadir (Aktual)</label>
-                        <input type="text" id="inpActualDoc" placeholder="Kosongkan jika tidak hadir" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                        <input type="text" id="inpActualDoc" placeholder="Sama jika tidak diganti" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jam Check-In Aktual</label>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jam Masuk</label>
                         <input type="time" id="inpCheckIn" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Status Kehadiran</label>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jam Pulang</label>
+                        <input type="time" id="inpCheckOut" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
                         <select id="inpStatus" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                             <option value="Tepat Waktu">Tepat Waktu</option>
                             <option value="Terlambat">Terlambat</option>
@@ -335,7 +354,9 @@
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeInputModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
-                    <button type="submit" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg">Simpan Data</button>
+                    <button type="submit" id="btnSubmitAttendance" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg flex items-center gap-1.5">
+                        <span>Simpan & Kirim ke Sheets</span>
+                    </button>
                 </div>
             </form>
         </div>
@@ -401,9 +422,8 @@
         </div>
     </div>
 
-    <!-- DEDICATED PRINT LAYOUT AREA (Visible ONLY when printing / saving to PDF) -->
+    <!-- DEDICATED PRINT LAYOUT AREA -->
     <div id="printArea" class="hidden">
-        <!-- Kop Laporan Resmi -->
         <div class="border-b-2 border-slate-800 pb-3 mb-4 flex justify-between items-end">
             <div>
                 <div class="text-xs font-bold tracking-wider text-blue-700 uppercase">Divisi Human Resources & General Affairs (HRD & GA)</div>
@@ -416,13 +436,9 @@
             </div>
         </div>
 
-        <!-- Ringkasan KPI Mini untuk Print -->
         <div id="printKpiBar" class="grid grid-cols-4 gap-3 mb-4"></div>
-
-        <!-- Konten Tabel Print -->
         <div id="printTableContainer"></div>
 
-        <!-- Kolom Tanda Tangan Resmi -->
         <div class="mt-8 grid grid-cols-3 gap-8 text-center text-xs break-inside-avoid">
             <div>
                 <p class="text-slate-600 mb-14">Dibuat Oleh,</p>
@@ -446,7 +462,7 @@
     </div>
 
     <script>
-        // --- 1. DATA MASTER & SAMPLE INITIALIZATION ---
+        // --- 1. DATA MASTER & APPS SCRIPT CONNECTION ---
         const CLINICS = [
             "Klinik Pratama Medika Jakarta",
             "Klinik Pratama Medika Depok",
@@ -463,23 +479,21 @@
         ];
 
         const DEFAULT_ATTENDANCE = [
-            { id: 1, date: "2026-12-01", clinic: "Klinik Pratama Medika Jakarta", poli: "Poli Umum", shift: "Pagi (08:00)", scheduledDoc: "dr. Andi Wijaya", actualDoc: "dr. Andi Wijaya", checkIn: "07:52", lateMinutes: 0, status: "Tepat Waktu", notes: "-" },
-            { id: 2, date: "2026-12-01", clinic: "Klinik Pratama Medika Jakarta", poli: "Poli Gigi", shift: "Sore (15:00)", scheduledDoc: "drg. Siti Rahmawati", actualDoc: "drg. Siti Rahmawati", checkIn: "15:18", lateMinutes: 18, status: "Terlambat", notes: "Terjebak macet hujan" },
-            { id: 3, date: "2026-12-02", clinic: "Klinik Pratama Medika Depok", poli: "Poli Umum", shift: "Pagi (08:00)", scheduledDoc: "dr. Budi Santoso, Sp.PD", actualDoc: "dr. Rina Marlina", checkIn: "07:58", lateMinutes: 0, status: "Dokter Pengganti", notes: "dr. Budi cuti seminar" },
-            { id: 4, date: "2026-12-03", clinic: "Klinik Pratama Medika Bogor", poli: "Poli Umum", shift: "24 Jam (08:00)", scheduledDoc: "dr. Citra Lestari", actualDoc: "dr. Citra Lestari", checkIn: "08:00", lateMinutes: 0, status: "Tepat Waktu", notes: "-" },
-            { id: 5, date: "2026-12-04", clinic: "Klinik Pratama Medika Bekasi", poli: "Poli Gigi", shift: "Pagi (08:00)", scheduledDoc: "drg. Hendra Kusuma", actualDoc: "-", checkIn: "-", lateMinutes: 0, status: "Kosong", notes: "Sakit mendadak, belum ada pengganti" },
-            { id: 6, date: "2026-12-05", clinic: "Klinik Pratama Medika Jakarta", poli: "Poli Umum", shift: "Sore (15:00)", scheduledDoc: "dr. Nadia Putri", actualDoc: "dr. Nadia Putri", checkIn: "14:55", lateMinutes: 0, status: "Tepat Waktu", notes: "-" }
+            { id: 1, date: "2026-12-01", clinic: "Klinik Pratama Medika Jakarta", poli: "Poli Umum", shift: "Pagi (08:00)", scheduledDoc: "dr. Andi Wijaya", actualDoc: "dr. Andi Wijaya", checkIn: "07:52", checkOut: "14:05", lateMinutes: 0, status: "Tepat Waktu", notes: "-" },
+            { id: 2, date: "2026-12-01", clinic: "Klinik Pratama Medika Jakarta", poli: "Poli Gigi", shift: "Sore (15:00)", scheduledDoc: "drg. Siti Rahmawati", actualDoc: "drg. Siti Rahmawati", checkIn: "15:18", checkOut: "21:00", lateMinutes: 18, status: "Terlambat", notes: "Terjebak macet hujan" }
         ];
 
+        // URL Web App Apps Script (Anda juga bisa tempel langsung di sini atau via tombol "URL Sheets" di atas)
+        let APPS_SCRIPT_URL = localStorage.getItem('clinicAppsScriptUrl') || "";
         let attendanceData = JSON.parse(localStorage.getItem('clinicAttendanceData')) || DEFAULT_ATTENDANCE;
         let statusChartInstance = null;
 
-        // --- 2. FIXED REGEX HELPER FOR DOCTOR NAME AUDIT ---
+        // --- 2. FIXED REGEX HELPER ---
         function normalizeDoctorNameTokens(name) {
             if (!name) return [];
             return name
                 .toLowerCase()
-                .replace(/\b(drg|dr|sp\.[a-z]+|hj|h)\b\.?/gi, '') // Fixed word boundary regex
+                .replace(/(drg|dr|sp\.[a-z]+|hj|h)\.?/gi, '')
                 .replace(/[^a-z\s]/g, '')
                 .split(/\s+/)
                 .filter(token => token.length > 1);
@@ -492,19 +506,147 @@
             return tokensA.some(t => tokensB.includes(t));
         }
 
-        // --- 3. INITIALIZATION & FILTERING ---
+        // --- 3. INITIALIZATION & GOOGLE SHEETS SYNC ---
         document.addEventListener('DOMContentLoaded', () => {
             const today = new Date();
-            const currentMonth = today.toISOString().slice(0, 7);
-            document.getElementById('filterMonth').value = "2026-12";
-            document.getElementById('printMonthInput').value = "2026-12";
+            document.getElementById('filterMonth').value = today.toISOString().slice(0, 7);
+            document.getElementById('printMonthInput').value = today.toISOString().slice(0, 7);
             document.getElementById('inpDate').value = today.toISOString().slice(0, 10);
 
             populateClinicDropdowns();
             renderMasterData();
-            renderAll();
+            updateConnectionBadge();
+
+            if (APPS_SCRIPT_URL) {
+                syncFromGoogleSheets();
+            } else {
+                renderAll();
+            }
         });
 
+        function updateConnectionBadge() {
+            const badge = document.getElementById('syncStatusBadge');
+            if (APPS_SCRIPT_URL) {
+                badge.className = "inline-flex items-center gap-1 text-emerald-600 font-semibold";
+                badge.innerHTML = `<i class="fa-solid fa-circle text-[8px]"></i> Terhubung ke Google Sheets`;
+            } else {
+                badge.className = "inline-flex items-center gap-1 text-amber-600 font-medium cursor-pointer hover:underline";
+                badge.innerHTML = `<i class="fa-solid fa-circle text-[8px]"></i> Klik "URL Sheets" untuk hubungkan Apps Script`;
+                badge.onclick = openConfigModal;
+            }
+        }
+
+        function openConfigModal() {
+            document.getElementById('appsScriptUrlInput').value = APPS_SCRIPT_URL;
+            document.getElementById('configModal').classList.remove('hidden');
+            document.getElementById('configModal').classList.add('flex');
+        }
+
+        function closeConfigModal() {
+            document.getElementById('configModal').classList.add('hidden');
+            document.getElementById('configModal').classList.remove('flex');
+        }
+
+        function saveAndSyncUrl() {
+            const urlVal = document.getElementById('appsScriptUrlInput').value.trim();
+            if (urlVal && !urlVal.startsWith('https://script.google.com/')) {
+                alert('Pastikan URL dimulai dengan https://script.google.com/...');
+                return;
+            }
+            APPS_SCRIPT_URL = urlVal;
+            localStorage.setItem('clinicAppsScriptUrl', APPS_SCRIPT_URL);
+            updateConnectionBadge();
+            closeConfigModal();
+            if (APPS_SCRIPT_URL) {
+                syncFromGoogleSheets();
+            }
+        }
+
+        function disconnectUrl() {
+            APPS_SCRIPT_URL = "";
+            localStorage.removeItem('clinicAppsScriptUrl');
+            document.getElementById('appsScriptUrlInput').value = "";
+            updateConnectionBadge();
+            closeConfigModal();
+        }
+
+        // Normalize row from Apps Script doGet (handles both Indonesian & English column headers)
+        function normalizeSheetRow(row, index) {
+            // Format date safely to YYYY-MM-DD
+            let rawDate = row.tanggal || row.Tanggal || row.date || row.Date || "";
+            let formattedDate = "";
+            if (rawDate) {
+                const d = new Date(rawDate);
+                if (!isNaN(d.getTime())) {
+                    // Adjust timezone offset to prevent day shift
+                    const tzOffset = d.getTimezoneOffset() * 60000;
+                    formattedDate = new Date(d.getTime() - tzOffset).toISOString().slice(0, 10);
+                } else {
+                    formattedDate = String(rawDate).slice(0, 10);
+                }
+            }
+
+            // Format time safely to HH:MM
+            const formatTime = (val) => {
+                if (!val || val === "-") return "-";
+                if (typeof val === "string" && val.includes("T")) {
+                    const d = new Date(val);
+                    if (!isNaN(d.getTime())) {
+                        return d.toTimeString().slice(0, 5);
+                    }
+                }
+                return String(val).slice(0, 5);
+            };
+
+            const rawStatus = row.status || row.Status || "Tepat Waktu";
+            const normalizedStatus = rawStatus === "Hadir" ? "Tepat Waktu" : rawStatus;
+
+            const docName = row.nama_dokter || row["Nama Dokter"] || row.scheduledDoc || row.actualDoc || "Dokter";
+
+            return {
+                id: row.id || (Date.now() + index),
+                date: formattedDate || new Date().toISOString().slice(0, 10),
+                clinic: row.klinik || row.Klinik || row.clinic || CLINICS[0],
+                poli: row.poli || row.Poli || "Poli Umum",
+                shift: row.shift || row.Shift || "Pagi (08:00)",
+                scheduledDoc: row.dokter_terjadwal || row.scheduledDoc || docName,
+                actualDoc: row.dokter_hadir || row.actualDoc || docName,
+                checkIn: formatTime(row.jam_masuk || row["Jam Masuk"] || row.checkIn),
+                checkOut: formatTime(row.jam_pulang || row["Jam Pulang"] || row.checkOut),
+                lateMinutes: Number(row.lateMinutes || (normalizedStatus === "Terlambat" ? 15 : 0)),
+                status: normalizedStatus,
+                notes: row.catatan || row.notes || row.Notes || "-"
+            };
+        }
+
+        async function syncFromGoogleSheets() {
+            if (!APPS_SCRIPT_URL) {
+                openConfigModal();
+                return;
+            }
+            const icon = document.getElementById('syncIcon');
+            icon.classList.add('fa-spin');
+
+            try {
+                const response = await fetch(APPS_SCRIPT_URL);
+                const result = await response.json();
+
+                if (result.status === "success" && Array.isArray(result.data)) {
+                    attendanceData = result.data.map((row, idx) => normalizeSheetRow(row, idx)).reverse();
+                    localStorage.setItem('clinicAttendanceData', JSON.stringify(attendanceData));
+                    renderAll();
+                } else {
+                    alert("Gagal membaca format data dari Apps Script.");
+                }
+            } catch (err) {
+                console.error("Sync error:", err);
+                alert("Gagal terhubung ke Google Apps Script. Pastikan URL benar dan akses deployment diatur ke 'Anyone'.");
+            } finally {
+                icon.classList.remove('fa-spin');
+            }
+        }
+
+        // --- 4. FILTERING & UI RENDER ---
         function populateClinicDropdowns() {
             const filterSelect = document.getElementById('filterClinic');
             const inpSelect = document.getElementById('inpClinic');
@@ -523,7 +665,7 @@
             const poli = document.getElementById('filterPoli').value;
 
             return attendanceData.filter(item => {
-                const matchMonth = !month || item.date.startsWith(month);
+                const matchMonth = !month || (item.date && item.date.startsWith(month));
                 const matchClinic = clinic === 'ALL' || item.clinic === clinic;
                 const matchPoli = poli === 'ALL' || item.poli === poli;
                 return matchMonth && matchClinic && matchPoli;
@@ -548,10 +690,9 @@
             runScheduleAudit();
         }
 
-        // --- 4. RENDER DASHBOARD & TABLES ---
         function renderKPIAndChart(data) {
             const total = data.length;
-            const onTime = data.filter(d => d.status === 'Tepat Waktu').length;
+            const onTime = data.filter(d => d.status === 'Tepat Waktu' || d.status === 'Hadir').length;
             const late = data.filter(d => d.status === 'Terlambat');
             const sub = data.filter(d => d.status === 'Dokter Pengganti').length;
             const empty = data.filter(d => d.status === 'Kosong').length;
@@ -596,7 +737,7 @@
             CLINICS.forEach(clinic => {
                 const cData = data.filter(d => d.clinic === clinic);
                 const total = cData.length;
-                const onTime = cData.filter(d => d.status === 'Tepat Waktu').length;
+                const onTime = cData.filter(d => d.status === 'Tepat Waktu' || d.status === 'Hadir').length;
                 const late = cData.filter(d => d.status === 'Terlambat').length;
                 const sub = cData.filter(d => d.status === 'Dokter Pengganti').length;
                 const empty = cData.filter(d => d.status === 'Kosong').length;
@@ -611,7 +752,7 @@
                     <td class="py-2.5 px-3 text-center text-blue-600 font-semibold">${sub}</td>
                     <td class="py-2.5 px-3 text-center text-rose-600 font-semibold">${empty}</td>
                     <td class="py-2.5 px-3 text-right">
-                        <button onclick="quickPrintClinic('${clinic}')" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded font-semibold transition" title="Cetak Laporan PDF Klinik Ini">
+                        <button onclick="quickPrintClinic('${clinic}')" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded font-semibold transition">
                             <i class="fa-solid fa-file-pdf mr-1"></i> PDF Klinik
                         </button>
                     </td>
@@ -627,7 +768,7 @@
             tbody.innerHTML = '';
 
             const filtered = data.filter(d => 
-                d.scheduledDoc.toLowerCase().includes(search) || 
+                (d.scheduledDoc && d.scheduledDoc.toLowerCase().includes(search)) || 
                 (d.actualDoc && d.actualDoc.toLowerCase().includes(search))
             );
 
@@ -650,10 +791,10 @@
                     <td class="py-3 px-3"><span class="font-semibold">${item.poli}</span><br><span class="text-xs text-slate-500">${item.shift}</span></td>
                     <td class="py-3 px-3">${item.scheduledDoc}</td>
                     <td class="py-3 px-3 font-medium">${item.actualDoc || '-'}</td>
-                    <td class="py-3 px-3">${item.checkIn || '-'}</td>
+                    <td class="py-3 px-3">${item.checkIn || '-'} s/d ${item.checkOut || '-'}</td>
                     <td class="py-3 px-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badgeClass}">${item.status}</span></td>
                     <td class="py-3 px-3 text-right">
-                        <button onclick="deleteRecord(${item.id})" class="text-slate-400 hover:text-rose-600 p-1" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                        <button onclick="deleteRecord(${item.id})" class="text-slate-400 hover:text-rose-600 p-1" title="Hapus Lokal"><i class="fa-solid fa-trash"></i></button>
                     </td>
                 `;
                 tbody.appendChild(tr);
@@ -708,7 +849,7 @@
             `).join('');
         }
 
-        // --- 5. CRUD OPERATIONS ---
+        // --- 5. SAVE ATTENDANCE (LOCAL + POST TO APPS SCRIPT) ---
         function openInputModal() {
             document.getElementById('inputModal').classList.remove('hidden');
             document.getElementById('inputModal').classList.add('flex');
@@ -717,35 +858,86 @@
             document.getElementById('inputModal').classList.add('hidden');
             document.getElementById('inputModal').classList.remove('flex');
         }
-        function saveAttendance(e) {
+
+        async function saveAttendance(e) {
             e.preventDefault();
+            const btn = document.getElementById('btnSubmitAttendance');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...`;
+
+            const dateVal = document.getElementById('inpDate').value;
+            const clinicVal = document.getElementById('inpClinic').value;
+            const poliVal = document.getElementById('inpPoli').value;
+            const shiftVal = document.getElementById('inpShift').value;
+            const schedDoc = document.getElementById('inpScheduledDoc').value;
+            const actDoc = document.getElementById('inpActualDoc').value || schedDoc;
+            const checkInVal = document.getElementById('inpCheckIn').value || '-';
+            const checkOutVal = document.getElementById('inpCheckOut').value || '-';
+            const statusVal = document.getElementById('inpStatus').value;
+            const notesVal = document.getElementById('inpNotes').value || '-';
+
             const newRecord = {
                 id: Date.now(),
-                date: document.getElementById('inpDate').value,
-                clinic: document.getElementById('inpClinic').value,
-                poli: document.getElementById('inpPoli').value,
-                shift: document.getElementById('inpShift').value,
-                scheduledDoc: document.getElementById('inpScheduledDoc').value,
-                actualDoc: document.getElementById('inpActualDoc').value || '-',
-                checkIn: document.getElementById('inpCheckIn').value || '-',
-                lateMinutes: document.getElementById('inpStatus').value === 'Terlambat' ? 15 : 0,
-                status: document.getElementById('inpStatus').value,
-                notes: document.getElementById('inpNotes').value || '-'
+                date: dateVal,
+                clinic: clinicVal,
+                poli: poliVal,
+                shift: shiftVal,
+                scheduledDoc: schedDoc,
+                actualDoc: actDoc,
+                checkIn: checkInVal,
+                checkOut: checkOutVal,
+                lateMinutes: statusVal === 'Terlambat' ? 15 : 0,
+                status: statusVal,
+                notes: notesVal
             };
+
+            // 1. Simpan ke state lokal
             attendanceData.unshift(newRecord);
             localStorage.setItem('clinicAttendanceData', JSON.stringify(attendanceData));
+
+            // 2. Kirim ke Google Apps Script doPost jika URL terpasang
+            if (APPS_SCRIPT_URL) {
+                try {
+                    const appsScriptPayload = {
+                        tanggal: dateVal,
+                        nama_dokter: actDoc,
+                        jam_masuk: checkInVal,
+                        jam_pulang: checkOutVal,
+                        status: statusVal,
+                        klinik: clinicVal,
+                        poli: poliVal,
+                        shift: shiftVal,
+                        dokter_terjadwal: schedDoc,
+                        catatan: notesVal
+                    };
+
+                    await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors', // Menghindari blokir CORS standar Google Apps Script
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(appsScriptPayload)
+                    });
+                } catch (err) {
+                    console.error("POST error:", err);
+                    alert("Data tersimpan di browser, namun gagal terkirim ke Google Sheets.");
+                }
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = `<span>Simpan & Kirim ke Sheets</span>`;
             closeInputModal();
             e.target.reset();
             renderAll();
         }
+
         function deleteRecord(id) {
-            if (!confirm('Hapus catatan absensi ini?')) return;
+            if (!confirm('Hapus catatan absensi dari tampilan lokal? (Catatan: Penghapusan permanen di Google Sheets dilakukan langsung di file spreadsheet).')) return;
             attendanceData = attendanceData.filter(d => d.id !== id);
             localStorage.setItem('clinicAttendanceData', JSON.stringify(attendanceData));
             renderAll();
         }
 
-        // --- 6. DEDICATED PRINT / SAVE TO PDF ENGINE ---
+        // --- 6. PRINT / SAVE TO PDF ENGINE ---
         function openPrintModal() {
             document.getElementById('printMonthInput').value = document.getElementById('filterMonth').value;
             const currentClinic = document.getElementById('filterClinic').value;
@@ -801,14 +993,14 @@
             const now = new Date();
             document.getElementById('printGeneratedDate').innerText = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB';
 
-            const monthData = attendanceData.filter(d => !monthVal || d.date.startsWith(monthVal));
+            const monthData = attendanceData.filter(d => !monthVal || (d.date && d.date.startsWith(monthVal)));
 
             if (mode === 'CLINIC_DETAIL') {
                 const clinicData = monthData.filter(d => d.clinic === clinicVal);
                 document.getElementById('printDocTitle').innerText = `LAPORAN DETAIL ABSENSI DOKTER — ${clinicVal.toUpperCase()}`;
                 document.getElementById('printDocSubtitle').innerText = `Periode Evaluasi: ${monthLabel} | Total Shift Tercatat: ${clinicData.length} Shift`;
 
-                const onTime = clinicData.filter(d => d.status === 'Tepat Waktu').length;
+                const onTime = clinicData.filter(d => d.status === 'Tepat Waktu' || d.status === 'Hadir').length;
                 const late = clinicData.filter(d => d.status === 'Terlambat').length;
                 const sub = clinicData.filter(d => d.status === 'Dokter Pengganti').length;
                 const empty = clinicData.filter(d => d.status === 'Kosong').length;
@@ -828,7 +1020,7 @@
                         <td>${d.shift}</td>
                         <td>${d.scheduledDoc}</td>
                         <td class="font-semibold">${d.actualDoc}</td>
-                        <td class="text-center">${d.checkIn}</td>
+                        <td class="text-center">${d.checkIn} - ${d.checkOut || '-'}</td>
                         <td class="text-center font-bold">${d.status}</td>
                         <td>${d.notes}</td>
                     </tr>
@@ -848,7 +1040,7 @@
                                 <th>Shift</th>
                                 <th>Dokter Terjadwal</th>
                                 <th>Dokter Hadir</th>
-                                <th class="text-center">Jam Masuk</th>
+                                <th class="text-center">Jam Praktik</th>
                                 <th class="text-center">Status</th>
                                 <th>Keterangan HRD</th>
                             </tr>
@@ -857,12 +1049,11 @@
                     </table>
                 `;
             } else {
-                // MONTHLY SUMMARY MODE
                 document.getElementById('printDocTitle').innerText = `REKAPITULASI BULANAN ABSENSI & KEDISIPLINAN DOKTER`;
                 document.getElementById('printDocSubtitle').innerText = `Periode Evaluasi: ${monthLabel} | Cakupan: Seluruh Cabang Klinik (${CLINICS.length} Cabang)`;
 
                 const totalAll = monthData.length;
-                const onTimeAll = monthData.filter(d => d.status === 'Tepat Waktu').length;
+                const onTimeAll = monthData.filter(d => d.status === 'Tepat Waktu' || d.status === 'Hadir').length;
                 const lateAll = monthData.filter(d => d.status === 'Terlambat').length;
                 const subEmptyAll = monthData.filter(d => d.status === 'Dokter Pengganti' || d.status === 'Kosong').length;
 
@@ -876,7 +1067,7 @@
                 let summaryRows = CLINICS.map((clinic, idx) => {
                     const cData = monthData.filter(d => d.clinic === clinic);
                     const t = cData.length;
-                    const ot = cData.filter(d => d.status === 'Tepat Waktu').length;
+                    const ot = cData.filter(d => d.status === 'Tepat Waktu' || d.status === 'Hadir').length;
                     const lt = cData.filter(d => d.status === 'Terlambat').length;
                     const sb = cData.filter(d => d.status === 'Dokter Pengganti').length;
                     const em = cData.filter(d => d.status === 'Kosong').length;
@@ -926,9 +1117,7 @@
             }
 
             closePrintModal();
-            setTimeout(() => {
-                window.print();
-            }, 250);
+            setTimeout(() => { window.print(); }, 250);
         }
 
         // --- 7. EXCEL EXPORT ---
