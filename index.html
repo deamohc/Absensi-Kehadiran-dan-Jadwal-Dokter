@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HRD & GA Clinic Monitor — Rekap Matriks Absensi Dokter</title>
+    <title>HRD & GA Clinic Monitor — Rekap Matriks Absensi Dokter (Multi-Bulan)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -57,7 +57,7 @@
                             <i class="fa-solid fa-link"></i> <span class="hidden sm:inline">URL Sheets</span>
                         </button>
                         <button onclick="syncFromGoogleSheets()" id="btnSyncNow" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-2 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition">
-                            <i class="fa-solid fa-arrows-rotate" id="syncIcon"></i> <span class="hidden sm:inline">Sync Cloud</span>
+                            <i class="fa-solid fa-arrows-rotate" id="syncIcon"></i> <span class="hidden sm:inline">Sync Semua Tab</span>
                         </button>
                         <button onclick="openPrintModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 shadow-sm transition">
                             <i class="fa-solid fa-file-pdf"></i> Cetak / PDF
@@ -74,7 +74,7 @@
         <div class="bg-white border-b border-slate-200">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-6 overflow-x-auto">
                 <button onclick="switchTab('dashboard')" id="tab-dashboard" class="py-3.5 text-sm font-medium text-slate-600 hover:text-blue-600 tab-active whitespace-nowrap">
-                    <i class="fa-solid fa-chart-pie mr-1.5"></i> Ringkasan & Grafik
+                    <i class="fa-solid fa-chart-pie mr-1.5"></i> Ringkasan & Tren Bulanan
                 </button>
                 <button onclick="switchTab('absensi')" id="tab-absensi" class="py-3.5 text-sm font-medium text-slate-600 hover:text-blue-600 whitespace-nowrap">
                     <i class="fa-solid fa-clipboard-check mr-1.5"></i> Log Shift & Lanjut Jaga
@@ -91,9 +91,24 @@
         <!-- Global Filter Bar -->
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-5">
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap gap-3 items-end">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">Tab / Periode Sheet</label>
-                    <input type="text" id="filterSheetTab" value="Absensi_Oktober_2026" onchange="syncFromGoogleSheets()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none w-48 font-medium text-slate-700" title="Nama tab di Google Sheets">
+                <div class="relative">
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Periode / Tab Bulan</label>
+                    <button type="button" onclick="toggleMonthDropdown()" id="monthDropdownBtn" class="border border-blue-300 bg-blue-50/60 hover:bg-blue-50 text-blue-900 rounded-lg px-3 py-1.5 text-sm font-semibold flex items-center justify-between gap-2 min-w-[205px]">
+                        <span id="monthDropdownLabel">Semua Bulan (1 Tab)</span>
+                        <i class="fa-solid fa-chevron-down text-xs text-blue-600"></i>
+                    </button>
+                    <!-- Multi-Month Popover -->
+                    <div id="monthDropdownMenu" class="hidden absolute left-0 mt-1.5 w-72 bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-3">
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-2 mb-2">
+                            <span class="text-xs font-bold text-slate-700">Pilih Tab Bulan</span>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="selectAllMonths(true)" class="text-[11px] text-blue-600 hover:underline font-semibold">Pilih Semua</button>
+                                <span class="text-slate-300">|</span>
+                                <button type="button" onclick="selectAllMonths(false)" class="text-[11px] text-slate-500 hover:underline">Reset</button>
+                            </div>
+                        </div>
+                        <div id="monthCheckboxList" class="max-h-52 overflow-y-auto space-y-1.5 text-sm"></div>
+                    </div>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-500 mb-1">Organization (Klinik)</label>
@@ -159,6 +174,7 @@
                     </div>
                 </div>
 
+                <!-- Grafik Proporsi & Perbandingan Antar Bulan -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm lg:col-span-1">
                         <h3 class="text-sm font-bold text-slate-800 mb-4">Proporsi Kedisiplinan & Jenis Shift</h3>
@@ -168,27 +184,38 @@
                     </div>
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm lg:col-span-2">
                         <div class="flex justify-between items-center mb-4">
-                            <h3 class="text-sm font-bold text-slate-800">Rekap Performa per Organization (Klinik)</h3>
-                            <button onclick="quickPrintMonthlySummary()" class="text-xs bg-slate-100 hover:bg-indigo-50 text-indigo-700 font-semibold px-3 py-1.5 rounded-lg border border-indigo-200 transition">
-                                <i class="fa-solid fa-print mr-1"></i> Cetak Rekap Bulanan PDF
-                            </button>
+                            <h3 class="text-sm font-bold text-slate-800">Tren Total Shift & Kedisiplinan per Bulan</h3>
+                            <span class="text-xs text-slate-400">Otomatis membandingkan tab bulan terpilih</span>
                         </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse text-sm">
-                                <thead>
-                                    <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase bg-slate-50">
-                                        <th class="py-2.5 px-3">Organization</th>
-                                        <th class="py-2.5 px-3 text-center">Total Shift</th>
-                                        <th class="py-2.5 px-3 text-center">Tepat Waktu</th>
-                                        <th class="py-2.5 px-3 text-center">Terlambat</th>
-                                        <th class="py-2.5 px-3 text-center">Lanjut Jaga</th>
-                                        <th class="py-2.5 px-3 text-center">Pengganti</th>
-                                        <th class="py-2.5 px-3 text-right">Aksi PDF</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="clinicSummaryBody" class="divide-y divide-slate-100"></tbody>
-                            </table>
+                        <div class="h-60">
+                            <canvas id="monthlyTrendChart"></canvas>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Tabel Rekap Organization -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-sm font-bold text-slate-800">Rekap Performa per Organization (Klinik)</h3>
+                        <button onclick="quickPrintMonthlySummary()" class="text-xs bg-slate-100 hover:bg-indigo-50 text-indigo-700 font-semibold px-3 py-1.5 rounded-lg border border-indigo-200 transition">
+                            <i class="fa-solid fa-print mr-1"></i> Cetak Rekap Organization PDF
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase bg-slate-50">
+                                    <th class="py-2.5 px-3">Organization</th>
+                                    <th class="py-2.5 px-3 text-center">Total Shift</th>
+                                    <th class="py-2.5 px-3 text-center">Tepat Waktu</th>
+                                    <th class="py-2.5 px-3 text-center">Terlambat</th>
+                                    <th class="py-2.5 px-3 text-center">Lanjut Jaga</th>
+                                    <th class="py-2.5 px-3 text-center">Pengganti</th>
+                                    <th class="py-2.5 px-3 text-right">Aksi PDF</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clinicSummaryBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -199,7 +226,7 @@
                     <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
                         <div>
                             <h3 class="text-base font-bold text-slate-800">Log Detail Kehadiran & Shift Lanjut Jaga</h3>
-                            <p class="text-xs text-slate-500">Membaca kolom F–BO (Tgl 1–31 Datang/Pulang) dan kolom BP (<code>KETERANGAN</code>).</p>
+                            <p class="text-xs text-slate-500">Menampilkan seluruh shift dari tab bulan yang dipilih beserta keterangan kolom BP.</p>
                         </div>
                         <input type="text" id="searchDoctorInput" onkeyup="renderAbsensiTable()" placeholder="Cari Full Name dokter..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
@@ -207,6 +234,7 @@
                         <table class="w-full text-left border-collapse text-sm">
                             <thead>
                                 <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase bg-slate-50">
+                                    <th class="py-3 px-3">Periode / Tab</th>
                                     <th class="py-3 px-3">Tgl</th>
                                     <th class="py-3 px-3">Organization</th>
                                     <th class="py-3 px-3">Full Name</th>
@@ -214,7 +242,7 @@
                                     <th class="py-3 px-3">Datang</th>
                                     <th class="py-3 px-3">Pulang</th>
                                     <th class="py-3 px-3">Jenis / Ketepatan</th>
-                                    <th class="py-3 px-3">KETERANGAN (Kolom BP)</th>
+                                    <th class="py-3 px-3">KETERANGAN</th>
                                 </tr>
                             </thead>
                             <tbody id="absensiTableBody" class="divide-y divide-slate-100"></tbody>
@@ -229,7 +257,7 @@
                     <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
                         <div>
                             <h3 class="text-base font-bold text-slate-800">Rekap Total Shift & Kedisiplinan per Dokter</h3>
-                            <p class="text-xs text-slate-500">Akumulasi jumlah jaga, shift lanjut, tepat waktu, dan keterlambatan setiap dokter dalam 1 bulan.</p>
+                            <p class="text-xs text-slate-500">Akumulasi jumlah jaga, shift lanjut, tepat waktu, dan keterlambatan setiap dokter pada periode terpilih.</p>
                         </div>
                         <input type="text" id="searchRecapDocInput" onkeyup="renderDoctorRecapTable()" placeholder="Filter Full Name dokter..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
@@ -240,6 +268,7 @@
                                     <th class="py-2.5 px-3">Full Name</th>
                                     <th class="py-2.5 px-3">Organization</th>
                                     <th class="py-2.5 px-3">Job Position & Status</th>
+                                    <th class="py-2.5 px-3 text-center">Bulan Aktif</th>
                                     <th class="py-2.5 px-3 text-center">Total Shift</th>
                                     <th class="py-2.5 px-3 text-center">Tepat Waktu</th>
                                     <th class="py-2.5 px-3 text-center">Terlambat</th>
@@ -258,8 +287,8 @@
                 <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
                     <div class="flex justify-between items-center mb-4">
                         <div>
-                            <h3 class="text-base font-bold text-slate-800">Catatan Evaluasi HRD (Terlambat, Pengganti & Keterangan BP)</h3>
-                            <p class="text-xs text-slate-500">Menampilkan seluruh dokter pengganti, shift terlambat (&gt;10 menit dari jam baku), dan catatan kolom KETERANGAN.</p>
+                            <h3 class="text-base font-bold text-slate-800">Catatan Evaluasi HRD (Terlambat, Pengganti & Keterangan)</h3>
+                            <p class="text-xs text-slate-500">Menampilkan seluruh dokter pengganti dan shift terlambat (&gt;10 menit dari jam baku) lintas bulan terpilih.</p>
                         </div>
                     </div>
                     <div id="auditResultsContainer" class="space-y-3"></div>
@@ -276,7 +305,7 @@
                     <div class="bg-blue-100 text-blue-600 p-2 rounded-lg">
                         <i class="fa-solid fa-cloud"></i>
                     </div>
-                    <h3 class="text-lg font-bold text-slate-900">Koneksi Google Sheets (Template Okt 2026)</h3>
+                    <h3 class="text-lg font-bold text-slate-900">Koneksi Google Sheets (Multi-Bulan)</h3>
                 </div>
                 <button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
@@ -285,16 +314,15 @@
                     <label class="block text-xs font-bold text-slate-700 uppercase mb-1">URL Web App Apps Script (/exec)</label>
                     <input type="url" id="appsScriptUrlInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Tab Matriks di Google Sheets</label>
-                    <input type="text" id="configSheetNameInput" value="Absensi_Oktober_2026" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                    <p class="text-[11px] text-slate-500 mt-1">Sesuaikan dengan nama tab bulan berjalan (contoh: <code>Absensi_Oktober_2026</code>).</p>
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800 space-y-1">
+                    <p class="font-bold"><i class="fa-solid fa-circle-info mr-1"></i> Otomatis Sinkron Semua Tab Bulan</p>
+                    <p>Dashboard akan otomatis mendeteksi dan menarik seluruh tab matriks bulanan di dalam file Google Sheets kamu (misal: <code>Absensi_Oktober_2026</code>, <code>Absensi_November_2026</code>, dst).</p>
                 </div>
                 <div class="flex justify-between items-center pt-2">
                     <button type="button" onclick="disconnectUrl()" class="text-xs text-rose-600 hover:underline font-semibold">Putuskan Koneksi</button>
                     <div class="flex gap-2">
                         <button type="button" onclick="closeConfigModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
-                        <button type="button" onclick="saveAndSyncUrl()" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg">Simpan & Tarik Data</button>
+                        <button type="button" onclick="saveAndSyncUrl()" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg">Simpan & Sync Semua Bulan</button>
                     </div>
                 </div>
             </div>
@@ -309,14 +337,18 @@
                 <button onclick="closeInputModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form id="attendanceForm" onsubmit="saveAttendance(event)" class="space-y-4">
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-3 gap-2.5">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal (1–31)</label>
-                        <select id="inpDay" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></select>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tab Bulan</label>
+                        <select id="inpSheetTab" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-semibold"></select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Organization (Klinik)</label>
-                        <select id="inpClinic" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></select>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal (1–31)</label>
+                        <select id="inpDay" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Organization</label>
+                        <select id="inpClinic" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm"></select>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
@@ -377,6 +409,9 @@
             </div>
             
             <div class="space-y-4">
+                <div class="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-600">
+                    Periode yang dicetak mengikuti tab bulan terpilih: <strong id="printSelectedPeriodText" class="text-slate-900">-</strong>
+                </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">1. Pilih Format Laporan</label>
                     <div class="grid grid-cols-1 gap-2.5">
@@ -390,8 +425,8 @@
                         <label class="flex items-start gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-indigo-50/50 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50">
                             <input type="radio" name="printMode" value="MONTHLY_SUMMARY" onchange="togglePrintClinicSelect()" class="mt-1 text-indigo-600">
                             <div>
-                                <div class="text-sm font-bold text-slate-900">Rekap Bulanan Ringkas (Semua Organization)</div>
-                                <div class="text-xs text-slate-500">Tabel perbandingan performa kehadiran & shift lanjut jaga seluruh cabang dalam 1 bulan.</div>
+                                <div class="text-sm font-bold text-slate-900">Rekap Ringkas (Semua Organization)</div>
+                                <div class="text-xs text-slate-500">Tabel perbandingan performa kehadiran & shift lanjut jaga seluruh cabang pada periode terpilih.</div>
                             </div>
                         </label>
                     </div>
@@ -418,7 +453,7 @@
             <div>
                 <div class="text-xs font-bold tracking-wider text-blue-700 uppercase">Divisi Human Resources & General Affairs (HRD & GA)</div>
                 <h1 id="printDocTitle" class="text-xl font-bold text-slate-900 mt-0.5">LAPORAN EVALUASI ABSENSI DOKTER KLINIK</h1>
-                <p id="printDocSubtitle" class="text-xs text-slate-600 mt-0.5">Sumber Data: -</p>
+                <p id="printDocSubtitle" class="text-xs text-slate-600 mt-0.5">Periode: -</p>
             </div>
             <div class="text-right text-xs text-slate-500">
                 <div>Tanggal Cetak: <span id="printGeneratedDate" class="font-semibold text-slate-700">-</span></div>
@@ -454,30 +489,39 @@
     <script>
         const DEFAULT_CLINICS = ["CKG", "CTM", "MGM24", "MJ", "MM", "PM"];
         let APPS_SCRIPT_URL = localStorage.getItem('clinicMatrixScriptUrl') || "";
-        let SHEET_TAB_NAME = localStorage.getItem('clinicMatrixSheetTab') || "Absensi_Oktober_2026";
         
-        let matrixRows = [
-            {
-                no: 1, nama: "dr. Berlian Maurise Hendrawati", poli: "Dokter Umum", statusIkatan: "Tetap", klinik: "CKG", keterangan: "",
-                shifts: [
-                    { day: 6, datang: "08:50", pulang: "LANJUT" },
-                    { day: 7, datang: "LANJUT", pulang: "09:00" },
-                    { day: 12, datang: "08:55", pulang: "LANJUT" },
-                    { day: 13, datang: "LANJUT", pulang: "09:00" }
-                ]
-            },
-            {
-                no: 9, nama: "drg. Christopher Ryan Aliwarga", poli: "Dokter Gigi", statusIkatan: "Tetap", klinik: "CKG", keterangan: "",
-                shifts: [
-                    { day: 1, datang: "16:09", pulang: "20:00" },
-                    { day: 2, datang: "15:38", pulang: "21:00" },
-                    { day: 3, datang: "09:05", pulang: "13:00" }
-                ]
-            }
-        ];
+        // Menyimpan data per nama tab: { "Absensi_Oktober_2026": [ ...rows ], "Absensi_November_2026": [ ...rows ] }
+        let sheetsDataMap = {
+            "Absensi_Oktober_2026": [
+                {
+                    no: 1, nama: "dr. Berlian Maurise Hendrawati", poli: "Dokter Umum", statusIkatan: "Tetap", klinik: "CKG", keterangan: "",
+                    shifts: [
+                        { day: 6, datang: "08:50", pulang: "LANJUT" },
+                        { day: 7, datang: "LANJUT", pulang: "09:00" },
+                        { day: 12, datang: "08:55", pulang: "LANJUT" },
+                        { day: 13, datang: "LANJUT", pulang: "09:00" }
+                    ]
+                },
+                {
+                    no: 9, nama: "drg. Christopher Ryan Aliwarga", poli: "Dokter Gigi", statusIkatan: "Tetap", klinik: "CKG", keterangan: "",
+                    shifts: [
+                        { day: 1, datang: "16:09", pulang: "20:00" },
+                        { day: 2, datang: "15:38", pulang: "21:00" },
+                        { day: 3, datang: "09:05", pulang: "13:00" }
+                    ]
+                }
+            ]
+        };
 
-        let flatShifts = [];
+        let availableSheets = ["Absensi_Oktober_2026"];
+        let selectedSheets = new Set(["Absensi_Oktober_2026"]);
+        let allFlatShifts = [];
         let statusChartInstance = null;
+        let trendChartInstance = null;
+
+        function formatTabLabel(tabName) {
+            return tabName.replace(/^Absensi_/i, '').replace(/_/g, ' ');
+        }
 
         function normalizePoli(p) {
             if (!p) return "Dokter Umum";
@@ -529,37 +573,39 @@
             return { shiftType, punctuality: "Tepat Waktu", lateMinutes: 0 };
         }
 
-        function rebuildFlatShifts() {
-            flatShifts = [];
-            matrixRows.forEach(doc => {
-                const klinik = normalizeClinic(doc.klinik);
-                const poli = normalizePoli(doc.poli);
-                const statusIkatan = String(doc.statusIkatan || "Tetap").trim();
+        function rebuildAllFlatShifts() {
+            allFlatShifts = [];
+            Object.keys(sheetsDataMap).forEach(sheetName => {
+                const rows = sheetsDataMap[sheetName] || [];
+                rows.forEach(doc => {
+                    const klinik = normalizeClinic(doc.klinik);
+                    const poli = normalizePoli(doc.poli);
+                    const statusIkatan = String(doc.statusIkatan || "Tetap").trim();
 
-                (doc.shifts || []).forEach(s => {
-                    const evalRes = evaluateShiftPunctuality(s.datang, s.pulang);
-                    flatShifts.push({
-                        day: Number(s.day),
-                        nama: doc.nama,
-                        klinik,
-                        poli,
-                        statusIkatan,
-                        keterangan: doc.keterangan || "-",
-                        datang: s.datang || "-",
-                        pulang: s.pulang || "-",
-                        shiftType: evalRes.shiftType,
-                        punctuality: evalRes.punctuality,
-                        lateMinutes: evalRes.lateMinutes
+                    (doc.shifts || []).forEach(s => {
+                        const evalRes = evaluateShiftPunctuality(s.datang, s.pulang);
+                        allFlatShifts.push({
+                            sheetName,
+                            sheetLabel: formatTabLabel(sheetName),
+                            day: Number(s.day),
+                            nama: doc.nama,
+                            klinik,
+                            poli,
+                            statusIkatan,
+                            keterangan: doc.keterangan || "-",
+                            datang: s.datang || "-",
+                            pulang: s.pulang || "-",
+                            shiftType: evalRes.shiftType,
+                            punctuality: evalRes.punctuality,
+                            lateMinutes: evalRes.lateMinutes
+                        });
                     });
                 });
             });
-            flatShifts.sort((a, b) => a.day - b.day || a.klinik.localeCompare(b.klinik));
+            allFlatShifts.sort((a, b) => a.sheetName.localeCompare(b.sheetName) || a.day - b.day || a.klinik.localeCompare(b.klinik));
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            document.getElementById('filterSheetTab').value = SHEET_TAB_NAME;
-            document.getElementById('configSheetNameInput').value = SHEET_TAB_NAME;
-
             const dayFilter = document.getElementById('filterDay');
             const inpDay = document.getElementById('inpDay');
             for (let d = 1; d <= 31; d++) {
@@ -567,9 +613,18 @@
                 inpDay.add(new Option(`Tanggal ${d}`, d));
             }
 
+            document.addEventListener('click', (e) => {
+                const btn = document.getElementById('monthDropdownBtn');
+                const menu = document.getElementById('monthDropdownMenu');
+                if (btn && menu && !btn.contains(e.target) && !menu.contains(e.target)) {
+                    menu.classList.add('hidden');
+                }
+            });
+
             updateConnectionBadge();
+            refreshMonthSelectorUI();
             refreshClinicDropdowns();
-            rebuildFlatShifts();
+            rebuildAllFlatShifts();
 
             if (APPS_SCRIPT_URL) {
                 syncFromGoogleSheets();
@@ -578,11 +633,82 @@
             }
         });
 
+        function toggleMonthDropdown() {
+            document.getElementById('monthDropdownMenu').classList.toggle('hidden');
+        }
+
+        function refreshMonthSelectorUI() {
+            const container = document.getElementById('monthCheckboxList');
+            const inpTab = document.getElementById('inpSheetTab');
+            container.innerHTML = '';
+            inpTab.innerHTML = '';
+
+            availableSheets.forEach(sheetName => {
+                const isChecked = selectedSheets.has(sheetName);
+                const label = formatTabLabel(sheetName);
+                inpTab.add(new Option(label, sheetName));
+
+                const item = document.createElement('label');
+                item.className = 'flex items-center gap-2.5 p-1.5 rounded-lg hover:bg-slate-50 cursor-pointer';
+                item.innerHTML = `
+                    <input type="checkbox" value="${sheetName}" ${isChecked ? 'checked' : ''} onchange="onMonthCheckboxChange(this)" class="rounded text-blue-600 focus:ring-blue-500">
+                    <span class="text-xs font-medium text-slate-700">${label}</span>
+                `;
+                container.appendChild(item);
+            });
+
+            updateMonthDropdownLabel();
+        }
+
+        function onMonthCheckboxChange(cb) {
+            if (cb.checked) {
+                selectedSheets.add(cb.value);
+            } else {
+                if (selectedSheets.size === 1) {
+                    cb.checked = true;
+                    return;
+                }
+                selectedSheets.delete(cb.value);
+            }
+            updateMonthDropdownLabel();
+            renderAll();
+        }
+
+        function selectAllMonths(selectAll) {
+            if (selectAll) {
+                availableSheets.forEach(s => selectedSheets.add(s));
+            } else {
+                selectedSheets.clear();
+                if (availableSheets.length > 0) selectedSheets.add(availableSheets[availableSheets.length - 1]);
+            }
+            refreshMonthSelectorUI();
+            renderAll();
+        }
+
+        function updateMonthDropdownLabel() {
+            const lbl = document.getElementById('monthDropdownLabel');
+            if (selectedSheets.size === availableSheets.length && availableSheets.length > 1) {
+                lbl.innerText = `Semua Bulan (${selectedSheets.size} Tab)`;
+            } else if (selectedSheets.size === 1) {
+                const onlyOne = Array.from(selectedSheets)[0];
+                lbl.innerText = formatTabLabel(onlyOne);
+            } else {
+                lbl.innerText = `${selectedSheets.size} Bulan Terpilih`;
+            }
+        }
+
         function refreshClinicDropdowns() {
             const clinicsSet = new Set(DEFAULT_CLINICS);
-            matrixRows.forEach(r => { if (r.klinik) clinicsSet.add(normalizeClinic(r.klinik)); });
-            const clinicsList = Array.from(clinicsSet).sort();
+            const docNamesSet = new Set();
 
+            Object.values(sheetsDataMap).forEach(rows => {
+                (rows || []).forEach(r => {
+                    if (r.klinik) clinicsSet.add(normalizeClinic(r.klinik));
+                    if (r.nama) docNamesSet.add(r.nama);
+                });
+            });
+
+            const clinicsList = Array.from(clinicsSet).sort();
             const fClinic = document.getElementById('filterClinic');
             const iClinic = document.getElementById('inpClinic');
             const pClinic = document.getElementById('printClinicSelect');
@@ -600,15 +726,14 @@
             if (clinicsList.includes(currentVal)) fClinic.value = currentVal;
 
             const dl = document.getElementById('doctorDatalist');
-            const docNames = Array.from(new Set(matrixRows.map(r => r.nama))).sort();
-            dl.innerHTML = docNames.map(n => `<option value="${n}">`).join('');
+            dl.innerHTML = Array.from(docNamesSet).sort().map(n => `<option value="${n}">`).join('');
         }
 
         function updateConnectionBadge() {
             const badge = document.getElementById('syncStatusBadge');
             if (APPS_SCRIPT_URL) {
                 badge.className = "inline-flex items-center gap-1 text-emerald-600 font-semibold cursor-pointer";
-                badge.innerHTML = `<i class="fa-solid fa-circle text-[8px]"></i> Terhubung ke Tab "${SHEET_TAB_NAME}"`;
+                badge.innerHTML = `<i class="fa-solid fa-circle text-[8px]"></i> Terhubung (${availableSheets.length} Tab Bulan Tersinkron)`;
             } else {
                 badge.className = "inline-flex items-center gap-1 text-amber-600 font-medium cursor-pointer hover:underline";
                 badge.innerHTML = `<i class="fa-solid fa-circle text-[8px]"></i> Klik "URL Sheets" untuk hubungkan Google Sheets`;
@@ -617,7 +742,6 @@
 
         function openConfigModal() {
             document.getElementById('appsScriptUrlInput').value = APPS_SCRIPT_URL;
-            document.getElementById('configSheetNameInput').value = document.getElementById('filterSheetTab').value || SHEET_TAB_NAME;
             document.getElementById('configModal').classList.remove('hidden');
             document.getElementById('configModal').classList.add('flex');
         }
@@ -629,16 +753,12 @@
 
         function saveAndSyncUrl() {
             const urlVal = document.getElementById('appsScriptUrlInput').value.trim();
-            const tabVal = document.getElementById('configSheetNameInput').value.trim() || "Absensi_Oktober_2026";
             if (urlVal && !urlVal.startsWith('https://script.google.com/')) {
                 alert('Pastikan URL dimulai dengan https://script.google.com/...');
                 return;
             }
             APPS_SCRIPT_URL = urlVal;
-            SHEET_TAB_NAME = tabVal;
-            document.getElementById('filterSheetTab').value = tabVal;
             localStorage.setItem('clinicMatrixScriptUrl', APPS_SCRIPT_URL);
-            localStorage.setItem('clinicMatrixSheetTab', SHEET_TAB_NAME);
             updateConnectionBadge();
             closeConfigModal();
             if (APPS_SCRIPT_URL) syncFromGoogleSheets();
@@ -657,29 +777,39 @@
                 openConfigModal();
                 return;
             }
-            SHEET_TAB_NAME = document.getElementById('filterSheetTab').value.trim() || SHEET_TAB_NAME;
-            localStorage.setItem('clinicMatrixSheetTab', SHEET_TAB_NAME);
 
             const icon = document.getElementById('syncIcon');
             icon.classList.add('fa-spin');
 
             try {
-                const targetUrl = `${APPS_SCRIPT_URL}?sheet=${encodeURIComponent(SHEET_TAB_NAME)}`;
+                // Meminta mode all=true agar Apps Script mengirim semua tab bulan sekaligus
+                const targetUrl = `${APPS_SCRIPT_URL}?mode=all`;
                 const response = await fetch(targetUrl);
                 const result = await response.json();
 
-                if (result.status === "success" && Array.isArray(result.data)) {
-                    matrixRows = result.data;
+                if (result.status === "success" && result.sheets) {
+                    sheetsDataMap = result.sheets;
+                    availableSheets = Object.keys(sheetsDataMap);
+                    
+                    // Pertahankan tab yang dipilih jika masih ada, atau pilih semua
+                    const validSelected = Array.from(selectedSheets).filter(s => availableSheets.includes(s));
+                    if (validSelected.length > 0) {
+                        selectedSheets = new Set(validSelected);
+                    } else {
+                        selectedSheets = new Set(availableSheets);
+                    }
+
                     updateConnectionBadge();
+                    refreshMonthSelectorUI();
                     refreshClinicDropdowns();
-                    rebuildFlatShifts();
+                    rebuildAllFlatShifts();
                     renderAll();
                 } else {
-                    alert("Pesan dari Apps Script: " + (result.message || "Gagal membaca tab " + SHEET_TAB_NAME));
+                    alert("Pesan dari Apps Script: " + (result.message || "Gagal memuat daftar tab bulan."));
                 }
             } catch (err) {
                 console.error("Sync error:", err);
-                alert("Gagal terhubung ke Google Apps Script. Pastikan URL deployment benar dan akses diatur ke 'Anyone'.");
+                alert("Gagal terhubung ke Google Apps Script. Pastikan kode Apps Script sudah di-update ke versi Multi-Bulan dan di-Deploy (New Version).");
             } finally {
                 icon.classList.remove('fa-spin');
             }
@@ -691,12 +821,13 @@
             const docType = document.getElementById('filterDocType').value;
             const day = document.getElementById('filterDay').value;
 
-            return flatShifts.filter(s => {
+            return allFlatShifts.filter(s => {
+                const matchMonth = selectedSheets.has(s.sheetName);
                 const matchClinic = clinic === 'ALL' || s.klinik === clinic;
                 const matchPoli = poli === 'ALL' || s.poli === poli;
                 const matchType = docType === 'ALL' || s.statusIkatan.toLowerCase() === docType.toLowerCase();
                 const matchDay = day === 'ALL' || s.day === Number(day);
-                return matchClinic && matchPoli && matchType && matchDay;
+                return matchMonth && matchClinic && matchPoli && matchType && matchDay;
             });
         }
 
@@ -711,14 +842,14 @@
 
         function renderAll() {
             const shifts = getFilteredShifts();
-            renderKPIAndChart(shifts);
+            renderKPIAndCharts(shifts);
             renderClinicSummaryTable(shifts);
             renderAbsensiTable();
             renderDoctorRecapTable();
             renderAuditSection(shifts);
         }
 
-        function renderKPIAndChart(shifts) {
+        function renderKPIAndCharts(shifts) {
             const total = shifts.length;
             const onTime = shifts.filter(s => s.punctuality === 'Tepat Waktu').length;
             const late = shifts.filter(s => s.punctuality === 'Terlambat').length;
@@ -730,7 +861,7 @@
             const activeClinics = new Set(shifts.map(s => s.klinik)).size;
 
             document.getElementById('kpiTotalShift').innerText = total;
-            document.getElementById('kpiClinicCount').innerText = `${activeClinics} Organization Aktif`;
+            document.getElementById('kpiClinicCount').innerText = `${activeClinics} Organization • ${selectedSheets.size} Bulan`;
             document.getElementById('kpiOnTimeRate').innerText = `${onTimeRate}%`;
             document.getElementById('kpiOnTimeDetail').innerText = `${onTime} Tepat Waktu dari ${regulerCount} Jam Masuk`;
             document.getElementById('kpiLanjutCount').innerText = lanjut;
@@ -738,6 +869,7 @@
             document.getElementById('kpiSubCount').innerText = subShifts;
             document.getElementById('kpiLateDetail').innerText = `${late} Shift Terlambat (>10 mnt)`;
 
+            // 1. Doughnut Chart
             const ctx = document.getElementById('statusChart').getContext('2d');
             if (statusChartInstance) statusChartInstance.destroy();
             statusChartInstance = new Chart(ctx, {
@@ -753,6 +885,37 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+                }
+            });
+
+            // 2. Bar Chart Tren Antar Bulan
+            const trendCtx = document.getElementById('monthlyTrendChart').getContext('2d');
+            if (trendChartInstance) trendChartInstance.destroy();
+
+            const orderedSelected = availableSheets.filter(s => selectedSheets.has(s));
+            const labels = orderedSelected.map(s => formatTabLabel(s));
+            const dataOnTime = orderedSelected.map(s => shifts.filter(x => x.sheetName === s && x.punctuality === 'Tepat Waktu').length);
+            const dataLate = orderedSelected.map(s => shifts.filter(x => x.sheetName === s && x.punctuality === 'Terlambat').length);
+            const dataLanjut = orderedSelected.map(s => shifts.filter(x => x.sheetName === s && x.punctuality === 'Lanjut Jaga').length);
+
+            trendChartInstance = new Chart(trendCtx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Tepat Waktu', data: dataOnTime, backgroundColor: '#10b981', borderRadius: 4 },
+                        { label: 'Terlambat (>10m)', data: dataLate, backgroundColor: '#f59e0b', borderRadius: 4 },
+                        { label: 'Lanjut Jaga', data: dataLanjut, backgroundColor: '#6366f1', borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true, grid: { display: false } },
+                        y: { stacked: true, beginAtZero: true }
+                    },
                     plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
                 }
             });
@@ -803,7 +966,7 @@
 
             const filtered = shifts.filter(s => s.nama.toLowerCase().includes(search));
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">Tidak ada data shift pada filter ini.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">Tidak ada data shift pada filter ini.</td></tr>`;
                 return;
             }
 
@@ -828,7 +991,8 @@
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50';
                 tr.innerHTML = `
-                    <td class="py-2.5 px-3 font-semibold text-slate-700">Tgl ${item.day}</td>
+                    <td class="py-2.5 px-3 text-xs font-semibold text-blue-700 whitespace-nowrap">${item.sheetLabel}</td>
+                    <td class="py-2.5 px-3 font-semibold text-slate-700 whitespace-nowrap">Tgl ${item.day}</td>
                     <td class="py-2.5 px-3 font-bold text-slate-800">${item.klinik}</td>
                     <td class="py-2.5 px-3 font-medium text-slate-900">${item.nama}</td>
                     <td class="py-2.5 px-3 text-xs">${item.poli} • ${ikatanBadge}</td>
@@ -853,11 +1017,13 @@
                 if (!map.has(key)) {
                     map.set(key, {
                         nama: s.nama, klinik: s.klinik, poli: s.poli, statusIkatan: s.statusIkatan,
-                        keterangan: s.keterangan, total: 0, onTime: 0, late: 0, lanjut: 0
+                        notesSet: new Set(), monthsSet: new Set(), total: 0, onTime: 0, late: 0, lanjut: 0
                     });
                 }
                 const rec = map.get(key);
                 rec.total++;
+                rec.monthsSet.add(s.sheetLabel);
+                if (s.keterangan && s.keterangan !== '-') rec.notesSet.add(s.keterangan);
                 if (s.punctuality === 'Tepat Waktu') rec.onTime++;
                 if (s.punctuality === 'Terlambat') rec.late++;
                 if (s.punctuality === 'Lanjut Jaga') rec.lanjut++;
@@ -865,22 +1031,24 @@
 
             const list = Array.from(map.values()).filter(d => d.nama.toLowerCase().includes(search));
             if (list.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">Tidak ada data dokter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">Tidak ada data dokter.</td></tr>`;
                 return;
             }
 
             list.forEach(d => {
+                const notesStr = d.notesSet.size > 0 ? Array.from(d.notesSet).join('; ') : '-';
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50';
                 tr.innerHTML = `
                     <td class="py-2.5 px-3 font-semibold text-slate-900">${d.nama}</td>
                     <td class="py-2.5 px-3 font-bold text-slate-700">${d.klinik}</td>
                     <td class="py-2.5 px-3 text-xs">${d.poli} (${d.statusIkatan})</td>
+                    <td class="py-2.5 px-3 text-center text-xs font-medium text-blue-700">${d.monthsSet.size} Bln</td>
                     <td class="py-2.5 px-3 text-center font-bold">${d.total}</td>
                     <td class="py-2.5 px-3 text-center text-emerald-600 font-semibold">${d.onTime}</td>
                     <td class="py-2.5 px-3 text-center text-amber-600 font-semibold">${d.late}</td>
                     <td class="py-2.5 px-3 text-center text-indigo-600 font-semibold">${d.lanjut}</td>
-                    <td class="py-2.5 px-3 text-xs text-slate-500">${d.keterangan}</td>
+                    <td class="py-2.5 px-3 text-xs text-slate-500">${notesStr}</td>
                 `;
                 tbody.appendChild(tr);
             });
@@ -897,7 +1065,7 @@
                     container.innerHTML += `
                         <div class="p-3.5 rounded-lg border border-amber-200 bg-amber-50 flex justify-between items-center">
                             <div>
-                                <span class="text-xs font-bold uppercase text-amber-700">[TERLAMBAT ${s.lateMinutes} MENIT] Tgl ${s.day} • ${s.klinik}</span>
+                                <span class="text-xs font-bold uppercase text-amber-700">[TERLAMBAT ${s.lateMinutes} MENIT] ${s.sheetLabel} • Tgl ${s.day} • ${s.klinik}</span>
                                 <p class="text-sm text-slate-800 mt-0.5"><strong>${s.nama}</strong> (${s.poli}) datang pukul <strong>${s.datang}</strong>. ${s.keterangan !== '-' ? 'Ket: ' + s.keterangan : ''}</p>
                             </div>
                         </div>`;
@@ -906,7 +1074,7 @@
                     container.innerHTML += `
                         <div class="p-3.5 rounded-lg border border-purple-200 bg-purple-50 flex justify-between items-center">
                             <div>
-                                <span class="text-xs font-bold uppercase text-purple-700">[DOKTER PENGGANTI] Tgl ${s.day} • ${s.klinik}</span>
+                                <span class="text-xs font-bold uppercase text-purple-700">[DOKTER PENGGANTI] ${s.sheetLabel} • Tgl ${s.day} • ${s.klinik}</span>
                                 <p class="text-sm text-slate-800 mt-0.5"><strong>${s.nama}</strong> (${s.poli}) jaga pukul ${s.datang} - ${s.pulang}. ${s.keterangan !== '-' ? 'Ket: ' + s.keterangan : ''}</p>
                             </div>
                         </div>`;
@@ -914,11 +1082,13 @@
             });
 
             if (count === 0) {
-                container.innerHTML = `<div class="p-6 text-center text-emerald-700 bg-emerald-50 rounded-xl border border-emerald-200 font-medium">Tidak ada keterlambatan maupun dokter pengganti pada filter ini.</div>`;
+                container.innerHTML = `<div class="p-6 text-center text-emerald-700 bg-emerald-50 rounded-xl border border-emerald-200 font-medium">Tidak ada keterlambatan maupun dokter pengganti pada periode terpilih.</div>`;
             }
         }
 
         function openInputModal() {
+            const firstSelected = Array.from(selectedSheets)[0];
+            if (firstSelected) document.getElementById('inpSheetTab').value = firstSelected;
             document.getElementById('inputModal').classList.remove('hidden');
             document.getElementById('inputModal').classList.add('flex');
         }
@@ -933,6 +1103,7 @@
             btn.disabled = true;
             btn.innerText = "Menyimpan ke Sheets...";
 
+            const targetTab = document.getElementById('inpSheetTab').value;
             const dayVal = Number(document.getElementById('inpDay').value);
             const clinicVal = normalizeClinic(document.getElementById('inpClinic').value);
             const docNameVal = document.getElementById('inpDocName').value.trim();
@@ -942,10 +1113,13 @@
             const checkOutVal = document.getElementById('inpCheckOut').value.trim();
             const notesVal = document.getElementById('inpNotes').value.trim();
 
-            let existingDoc = matrixRows.find(r => r.nama.toLowerCase() === docNameVal.toLowerCase() && normalizeClinic(r.klinik) === clinicVal);
+            if (!sheetsDataMap[targetTab]) sheetsDataMap[targetTab] = [];
+            const rows = sheetsDataMap[targetTab];
+
+            let existingDoc = rows.find(r => r.nama.toLowerCase() === docNameVal.toLowerCase() && normalizeClinic(r.klinik) === clinicVal);
             if (!existingDoc) {
                 existingDoc = {
-                    no: matrixRows.length + 1,
+                    no: rows.length + 1,
                     nama: docNameVal,
                     poli: poliVal,
                     statusIkatan: docStatusVal,
@@ -953,7 +1127,7 @@
                     keterangan: notesVal,
                     shifts: []
                 };
-                matrixRows.push(existingDoc);
+                rows.push(existingDoc);
             } else if (notesVal) {
                 existingDoc.keterangan = notesVal;
             }
@@ -966,14 +1140,16 @@
                 existingDoc.shifts.push({ day: dayVal, datang: checkInVal, pulang: checkOutVal });
             }
 
+            selectedSheets.add(targetTab);
+            refreshMonthSelectorUI();
             refreshClinicDropdowns();
-            rebuildFlatShifts();
+            rebuildAllFlatShifts();
             renderAll();
 
             if (APPS_SCRIPT_URL) {
                 try {
                     const payload = {
-                        sheetName: SHEET_TAB_NAME,
+                        sheetName: targetTab,
                         day: dayVal,
                         nama: docNameVal,
                         poli: poliVal,
@@ -1004,6 +1180,7 @@
         function openPrintModal() {
             const currentClinic = document.getElementById('filterClinic').value;
             if (currentClinic !== 'ALL') document.getElementById('printClinicSelect').value = currentClinic;
+            document.getElementById('printSelectedPeriodText').innerText = Array.from(selectedSheets).map(formatTabLabel).join(', ');
             togglePrintClinicSelect();
             document.getElementById('printModal').classList.remove('hidden');
             document.getElementById('printModal').classList.add('flex');
@@ -1031,13 +1208,16 @@
         function executePrint() {
             const mode = document.querySelector('input[name="printMode"]:checked').value;
             const clinicVal = document.getElementById('printClinicSelect').value;
+            const periodShifts = allFlatShifts.filter(s => selectedSheets.has(s.sheetName));
+            const periodText = Array.from(selectedSheets).map(formatTabLabel).join(', ');
+
             const now = new Date();
             document.getElementById('printGeneratedDate').innerText = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB';
 
             if (mode === 'CLINIC_DETAIL') {
-                const cShifts = flatShifts.filter(s => s.klinik === clinicVal);
+                const cShifts = periodShifts.filter(s => s.klinik === clinicVal);
                 document.getElementById('printDocTitle').innerText = `LAPORAN REKAP ABSENSI DOKTER — ORGANIZATION ${clinicVal}`;
-                document.getElementById('printDocSubtitle').innerText = `Sumber Data: ${SHEET_TAB_NAME} | Total Shift Terlaksana: ${cShifts.length} Shift`;
+                document.getElementById('printDocSubtitle').innerText = `Periode: ${periodText} | Total Shift Terlaksana: ${cShifts.length} Shift`;
 
                 const onTime = cShifts.filter(s => s.punctuality === 'Tepat Waktu').length;
                 const late = cShifts.filter(s => s.punctuality === 'Terlambat').length;
@@ -1054,10 +1234,11 @@
                 const docMap = new Map();
                 cShifts.forEach(s => {
                     if (!docMap.has(s.nama)) {
-                        docMap.set(s.nama, { nama: s.nama, poli: s.poli, ikatan: s.statusIkatan, ket: s.keterangan, total: 0, onTime: 0, late: 0, lanjut: 0 });
+                        docMap.set(s.nama, { nama: s.nama, poli: s.poli, ikatan: s.statusIkatan, notesSet: new Set(), total: 0, onTime: 0, late: 0, lanjut: 0 });
                     }
                     const d = docMap.get(s.nama);
                     d.total++;
+                    if (s.keterangan && s.keterangan !== '-') d.notesSet.add(s.keterangan);
                     if (s.punctuality === 'Tepat Waktu') d.onTime++;
                     if (s.punctuality === 'Terlambat') d.late++;
                     if (s.punctuality === 'Lanjut Jaga') d.lanjut++;
@@ -1073,7 +1254,7 @@
                         <td class="text-center">${d.onTime}</td>
                         <td class="text-center">${d.late}</td>
                         <td class="text-center">${d.lanjut}</td>
-                        <td>${d.ket}</td>
+                        <td>${d.notesSet.size > 0 ? Array.from(d.notesSet).join('; ') : '-'}</td>
                     </tr>
                 `).join('');
 
@@ -1096,13 +1277,13 @@
                     </table>
                 `;
             } else {
-                document.getElementById('printDocTitle').innerText = `REKAPITULASI BULANAN ABSENSI DOKTER (SELURUH ORGANIZATION)`;
-                document.getElementById('printDocSubtitle').innerText = `Sumber Data: ${SHEET_TAB_NAME} | Total Seluruh Shift: ${flatShifts.length} Shift`;
+                document.getElementById('printDocTitle').innerText = `REKAPITULASI ABSENSI DOKTER (SELURUH ORGANIZATION)`;
+                document.getElementById('printDocSubtitle').innerText = `Periode: ${periodText} | Total Seluruh Shift: ${periodShifts.length} Shift`;
 
-                const totalAll = flatShifts.length;
-                const onTimeAll = flatShifts.filter(s => s.punctuality === 'Tepat Waktu').length;
-                const lateAll = flatShifts.filter(s => s.punctuality === 'Terlambat').length;
-                const lanjutAll = flatShifts.filter(s => s.punctuality === 'Lanjut Jaga').length;
+                const totalAll = periodShifts.length;
+                const onTimeAll = periodShifts.filter(s => s.punctuality === 'Tepat Waktu').length;
+                const lateAll = periodShifts.filter(s => s.punctuality === 'Terlambat').length;
+                const lanjutAll = periodShifts.filter(s => s.punctuality === 'Lanjut Jaga').length;
 
                 document.getElementById('printKpiBar').innerHTML = `
                     <div class="border border-slate-300 rounded p-2.5 bg-slate-50"><div class="text-[10px] uppercase text-slate-500 font-bold">Total Shift</div><div class="text-base font-bold">${totalAll} Shift</div></div>
@@ -1111,9 +1292,9 @@
                     <div class="border border-slate-300 rounded p-2.5 bg-indigo-50"><div class="text-[10px] uppercase text-indigo-700 font-bold">Shift Lanjut Jaga</div><div class="text-base font-bold text-indigo-800">${lanjutAll} Shift</div></div>
                 `;
 
-                const clinics = Array.from(new Set(flatShifts.map(s => s.klinik))).sort();
+                const clinics = Array.from(new Set(periodShifts.map(s => s.klinik))).sort();
                 const summaryRows = clinics.map((c, idx) => {
-                    const cData = flatShifts.filter(s => s.klinik === c);
+                    const cData = periodShifts.filter(s => s.klinik === c);
                     const t = cData.length;
                     const ot = cData.filter(s => s.punctuality === 'Tepat Waktu').length;
                     const lt = cData.filter(s => s.punctuality === 'Terlambat').length;
@@ -1158,8 +1339,8 @@
             const shifts = getFilteredShifts();
             const ws = XLSX.utils.json_to_sheet(shifts);
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Rekap_Shift");
-            XLSX.writeFile(wb, `Rekap_Shift_${SHEET_TAB_NAME}.xlsx`);
+            XLSX.utils.book_append_sheet(wb, ws, "Rekap_Multi_Bulan");
+            XLSX.writeFile(wb, `Rekap_Absensi_MultiBulan.xlsx`);
         }
     </script>
 </body>
