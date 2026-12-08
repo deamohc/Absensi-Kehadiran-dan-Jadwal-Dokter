@@ -96,25 +96,25 @@
                     <input type="text" id="filterSheetTab" value="Absensi_Oktober_2026" onchange="syncFromGoogleSheets()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none w-48 font-medium text-slate-700" title="Nama tab di Google Sheets">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">Cabang Klinik</label>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Organization (Klinik)</label>
                     <select id="filterClinic" onchange="renderAll()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none min-w-[140px]">
-                        <option value="ALL">Semua Cabang</option>
+                        <option value="ALL">Semua Organization</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">Kategori Poli</label>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Job Position</label>
                     <select id="filterPoli" onchange="renderAll()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                        <option value="ALL">Semua Poli</option>
+                        <option value="ALL">Semua Posisi</option>
                         <option value="Dokter Umum">Dokter Umum</option>
                         <option value="Dokter Gigi">Dokter Gigi</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">Status Ikatan</label>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Status Dokter</label>
                     <select id="filterDocType" onchange="renderAll()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                         <option value="ALL">Tetap & Pengganti</option>
-                        <option value="Tetap">Dokter Tetap</option>
-                        <option value="Pengganti">Dokter Pengganti</option>
+                        <option value="Tetap">Tetap</option>
+                        <option value="Pengganti">Pengganti</option>
                     </select>
                 </div>
                 <div>
@@ -140,7 +140,7 @@
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
                         <div class="text-xs font-semibold text-slate-500 uppercase">Total Shift Terlaksana</div>
                         <div class="text-2xl font-bold text-slate-900 mt-1" id="kpiTotalShift">0</div>
-                        <div class="text-xs text-emerald-600 mt-1 font-medium" id="kpiClinicCount">0 Cabang Aktif</div>
+                        <div class="text-xs text-emerald-600 mt-1 font-medium" id="kpiClinicCount">0 Organization Aktif</div>
                     </div>
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
                         <div class="text-xs font-semibold text-slate-500 uppercase">Tingkat Ketepatan Waktu</div>
@@ -168,7 +168,7 @@
                     </div>
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm lg:col-span-2">
                         <div class="flex justify-between items-center mb-4">
-                            <h3 class="text-sm font-bold text-slate-800">Rekap Performa per Cabang Klinik</h3>
+                            <h3 class="text-sm font-bold text-slate-800">Rekap Performa per Organization (Klinik)</h3>
                             <button onclick="quickPrintMonthlySummary()" class="text-xs bg-slate-100 hover:bg-indigo-50 text-indigo-700 font-semibold px-3 py-1.5 rounded-lg border border-indigo-200 transition">
                                 <i class="fa-solid fa-print mr-1"></i> Cetak Rekap Bulanan PDF
                             </button>
@@ -177,7 +177,7 @@
                             <table class="w-full text-left border-collapse text-sm">
                                 <thead>
                                     <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase bg-slate-50">
-                                        <th class="py-2.5 px-3">Kode Klinik</th>
+                                        <th class="py-2.5 px-3">Organization</th>
                                         <th class="py-2.5 px-3 text-center">Total Shift</th>
                                         <th class="py-2.5 px-3 text-center">Tepat Waktu</th>
                                         <th class="py-2.5 px-3 text-center">Terlambat</th>
@@ -199,22 +199,22 @@
                     <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
                         <div>
                             <h3 class="text-base font-bold text-slate-800">Log Detail Kehadiran & Shift Lanjut Jaga</h3>
-                            <p class="text-xs text-slate-500">Otomatis membaca kolom tanggal 1–31 (Datang & Pulang) serta mendeteksi shift bersambung (<code>LANJUT</code>).</p>
+                            <p class="text-xs text-slate-500">Membaca kolom F–BO (Tgl 1–31 Datang/Pulang) dan kolom BP (<code>KETERANGAN</code>).</p>
                         </div>
-                        <input type="text" id="searchDoctorInput" onkeyup="renderAbsensiTable()" placeholder="Cari nama dokter..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                        <input type="text" id="searchDoctorInput" onkeyup="renderAbsensiTable()" placeholder="Cari Full Name dokter..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-sm">
                             <thead>
                                 <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase bg-slate-50">
                                     <th class="py-3 px-3">Tgl</th>
-                                    <th class="py-3 px-3">Klinik</th>
-                                    <th class="py-3 px-3">Nama Dokter</th>
-                                    <th class="py-3 px-3">Poli & Ikatan</th>
+                                    <th class="py-3 px-3">Organization</th>
+                                    <th class="py-3 px-3">Full Name</th>
+                                    <th class="py-3 px-3">Job Position & Status</th>
                                     <th class="py-3 px-3">Datang</th>
                                     <th class="py-3 px-3">Pulang</th>
                                     <th class="py-3 px-3">Jenis / Ketepatan</th>
-                                    <th class="py-3 px-3">Keterangan Sheet</th>
+                                    <th class="py-3 px-3">KETERANGAN (Kolom BP)</th>
                                 </tr>
                             </thead>
                             <tbody id="absensiTableBody" class="divide-y divide-slate-100"></tbody>
@@ -231,20 +231,20 @@
                             <h3 class="text-base font-bold text-slate-800">Rekap Total Shift & Kedisiplinan per Dokter</h3>
                             <p class="text-xs text-slate-500">Akumulasi jumlah jaga, shift lanjut, tepat waktu, dan keterlambatan setiap dokter dalam 1 bulan.</p>
                         </div>
-                        <input type="text" id="searchRecapDocInput" onkeyup="renderDoctorRecapTable()" placeholder="Filter nama dokter..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                        <input type="text" id="searchRecapDocInput" onkeyup="renderDoctorRecapTable()" placeholder="Filter Full Name dokter..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-sm">
                             <thead>
                                 <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase bg-slate-50">
-                                    <th class="py-2.5 px-3">Nama Dokter</th>
-                                    <th class="py-2.5 px-3">Klinik</th>
-                                    <th class="py-2.5 px-3">Poli & Status</th>
+                                    <th class="py-2.5 px-3">Full Name</th>
+                                    <th class="py-2.5 px-3">Organization</th>
+                                    <th class="py-2.5 px-3">Job Position & Status</th>
                                     <th class="py-2.5 px-3 text-center">Total Shift</th>
                                     <th class="py-2.5 px-3 text-center">Tepat Waktu</th>
                                     <th class="py-2.5 px-3 text-center">Terlambat</th>
                                     <th class="py-2.5 px-3 text-center">Lanjut Jaga</th>
-                                    <th class="py-2.5 px-3">Catatan / Keterangan</th>
+                                    <th class="py-2.5 px-3">KETERANGAN</th>
                                 </tr>
                             </thead>
                             <tbody id="doctorRecapTableBody" class="divide-y divide-slate-100"></tbody>
@@ -258,8 +258,8 @@
                 <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
                     <div class="flex justify-between items-center mb-4">
                         <div>
-                            <h3 class="text-base font-bold text-slate-800">Catatan Evaluasi HRD (Terlambat, Pengganti & Lintas Klinik)</h3>
-                            <p class="text-xs text-slate-500">Menampilkan seluruh dokter pengganti, shift terlambat (&gt;10 menit dari jam baku), dan catatan kolom Keterangan.</p>
+                            <h3 class="text-base font-bold text-slate-800">Catatan Evaluasi HRD (Terlambat, Pengganti & Keterangan BP)</h3>
+                            <p class="text-xs text-slate-500">Menampilkan seluruh dokter pengganti, shift terlambat (&gt;10 menit dari jam baku), dan catatan kolom KETERANGAN.</p>
                         </div>
                     </div>
                     <div id="auditResultsContainer" class="space-y-3"></div>
@@ -276,7 +276,7 @@
                     <div class="bg-blue-100 text-blue-600 p-2 rounded-lg">
                         <i class="fa-solid fa-cloud"></i>
                     </div>
-                    <h3 class="text-lg font-bold text-slate-900">Koneksi Google Sheets (Format Matriks)</h3>
+                    <h3 class="text-lg font-bold text-slate-900">Koneksi Google Sheets (Template Okt 2026)</h3>
                 </div>
                 <button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
@@ -288,7 +288,7 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Tab Matriks di Google Sheets</label>
                     <input type="text" id="configSheetNameInput" value="Absensi_Oktober_2026" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                    <p class="text-[11px] text-slate-500 mt-1">Sesuaikan dengan nama tab bulan berjalan di spreadsheet Anda (contoh: <code>Absensi_Oktober_2026</code>).</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Sesuaikan dengan nama tab bulan berjalan (contoh: <code>Absensi_Oktober_2026</code>).</p>
                 </div>
                 <div class="flex justify-between items-center pt-2">
                     <button type="button" onclick="disconnectUrl()" class="text-xs text-rose-600 hover:underline font-semibold">Putuskan Koneksi</button>
@@ -315,18 +315,18 @@
                         <select id="inpDay" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Cabang Klinik</label>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Organization (Klinik)</label>
                         <select id="inpClinic" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></select>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Dokter</label>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
                         <input type="text" id="inpDocName" list="doctorDatalist" required placeholder="dr. Nama Dokter" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                         <datalist id="doctorDatalist"></datalist>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Poli & Ikatan Dokter</label>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Job Position & Status Dokter</label>
                         <div class="grid grid-cols-2 gap-1.5">
                             <select id="inpPoli" class="border border-slate-300 rounded-lg px-2 py-2 text-xs">
                                 <option value="Dokter Umum">Dokter Umum</option>
@@ -341,16 +341,16 @@
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jam Datang (atau ketik LANJUT)</label>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jam Datang (atau LANJUT)</label>
                         <input type="text" id="inpCheckIn" required placeholder="08:55 atau LANJUT" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jam Pulang (atau ketik LANJUT)</label>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jam Pulang (atau LANJUT)</label>
                         <input type="text" id="inpCheckOut" required placeholder="09:00 atau LANJUT" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan (Opsional)</label>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">KETERANGAN (Kolom BP)</label>
                     <input type="text" id="inpNotes" placeholder="Contoh: PENGGANTI DR MELVIN / TELAT KARENA GAGE" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
@@ -383,22 +383,22 @@
                         <label class="flex items-start gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-indigo-50/50 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50">
                             <input type="radio" name="printMode" value="CLINIC_DETAIL" checked onchange="togglePrintClinicSelect()" class="mt-1 text-indigo-600">
                             <div>
-                                <div class="text-sm font-bold text-slate-900">Laporan Rekap Dokter per Cabang Klinik</div>
-                                <div class="text-xs text-slate-500">Mencetak daftar dokter, total shift, shift lanjut jaga, keterlambatan, dan keterangan khusus untuk 1 klinik.</div>
+                                <div class="text-sm font-bold text-slate-900">Laporan Rekap Dokter per Organization</div>
+                                <div class="text-xs text-slate-500">Mencetak daftar dokter, total shift, shift lanjut jaga, keterlambatan, dan keterangan untuk 1 cabang.</div>
                             </div>
                         </label>
                         <label class="flex items-start gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-indigo-50/50 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50">
                             <input type="radio" name="printMode" value="MONTHLY_SUMMARY" onchange="togglePrintClinicSelect()" class="mt-1 text-indigo-600">
                             <div>
-                                <div class="text-sm font-bold text-slate-900">Rekap Bulanan Ringkas (Semua Klinik)</div>
-                                <div class="text-xs text-slate-500">Tabel perbandingan performa kehadiran & shift lanjut jaga seluruh cabang klinik dalam 1 bulan.</div>
+                                <div class="text-sm font-bold text-slate-900">Rekap Bulanan Ringkas (Semua Organization)</div>
+                                <div class="text-xs text-slate-500">Tabel perbandingan performa kehadiran & shift lanjut jaga seluruh cabang dalam 1 bulan.</div>
                             </div>
                         </label>
                     </div>
                 </div>
 
                 <div id="printClinicWrapper">
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">2. Pilih Cabang Klinik</label>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">2. Pilih Organization</label>
                     <select id="printClinicSelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></select>
                 </div>
 
@@ -452,12 +452,10 @@
     </div>
 
     <script>
-        // --- 1. KONFIGURASI KLINIK & DATA ---
         const DEFAULT_CLINICS = ["CKG", "CTM", "MGM24", "MJ", "MM", "PM"];
         let APPS_SCRIPT_URL = localStorage.getItem('clinicMatrixScriptUrl') || "";
         let SHEET_TAB_NAME = localStorage.getItem('clinicMatrixSheetTab') || "Absensi_Oktober_2026";
         
-        // Sample data awal (akan tertimpa otomatis saat Sync Cloud)
         let matrixRows = [
             {
                 no: 1, nama: "dr. Berlian Maurise Hendrawati", poli: "Dokter Umum", statusIkatan: "Tetap", klinik: "CKG", keterangan: "",
@@ -469,7 +467,7 @@
                 ]
             },
             {
-                no: 2, nama: "drg. Christopher Ryan Aliwarga", poli: "Dokter Gigi", statusIkatan: "Tetap", klinik: "CKG", keterangan: "",
+                no: 9, nama: "drg. Christopher Ryan Aliwarga", poli: "Dokter Gigi", statusIkatan: "Tetap", klinik: "CKG", keterangan: "",
                 shifts: [
                     { day: 1, datang: "16:09", pulang: "20:00" },
                     { day: 2, datang: "15:38", pulang: "21:00" },
@@ -481,7 +479,6 @@
         let flatShifts = [];
         let statusChartInstance = null;
 
-        // --- 2. LOGIKA KLASIFIKASI SHIFT & LANJUT JAGA ---
         function normalizePoli(p) {
             if (!p) return "Dokter Umum";
             const clean = String(p).trim();
@@ -493,12 +490,10 @@
             return String(c || "LAINNYA").trim().toUpperCase();
         }
 
-        // Evaluasi kedisiplinan jam datang (toleransi 10 menit dari jadwal baku 09:00 / 13:00 / 16:00 / 17:00)
         function evaluateShiftPunctuality(datang, pulang) {
             const dStr = String(datang || "").trim().toUpperCase();
             const pStr = String(pulang || "").trim().toUpperCase();
 
-            // Jika kolom Datang adalah LANJUT, ini adalah lanjutan shift 24 jam dari hari sebelumnya
             if (dStr === "LANJUT") {
                 return {
                     shiftType: pStr === "LANJUT" ? "Lanjut Jaga (Full 24 Jam)" : "Lanjut Jaga (Selesai)",
@@ -507,7 +502,6 @@
                 };
             }
 
-            // Cek format jam HH:MM
             const match = dStr.match(/^(\d{1,2}):(\d{2})$/);
             if (!match) {
                 return { shiftType: "Shift Reguler", punctuality: "Tepat Waktu", lateMinutes: 0 };
@@ -517,14 +511,13 @@
             const m = parseInt(match[2], 10);
             const totalMins = h * 60 + m;
 
-            // Tentukan patokan shift berdasarkan jam datang dokter
-            let targetMins = 9 * 60; // Default Shift Pagi 09:00
+            let targetMins = 9 * 60;
             if (h >= 12 && h <= 14) {
-                targetMins = 13 * 60; // Shift Siang 13:00
+                targetMins = 13 * 60;
             } else if (h >= 15 && h < 17) {
-                targetMins = 16 * 60; // Shift Sore 16:00
+                targetMins = 16 * 60;
             } else if (h >= 17) {
-                targetMins = 17 * 60; // Shift Malam 17:00
+                targetMins = 17 * 60;
             }
 
             const diff = totalMins - targetMins;
@@ -563,7 +556,6 @@
             flatShifts.sort((a, b) => a.day - b.day || a.klinik.localeCompare(b.klinik));
         }
 
-        // --- 3. INITIALIZATION & SYNC GOOGLE SHEETS ---
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('filterSheetTab').value = SHEET_TAB_NAME;
             document.getElementById('configSheetNameInput').value = SHEET_TAB_NAME;
@@ -596,7 +588,7 @@
             const pClinic = document.getElementById('printClinicSelect');
             const currentVal = fClinic.value;
 
-            fClinic.innerHTML = '<option value="ALL">Semua Cabang</option>';
+            fClinic.innerHTML = '<option value="ALL">Semua Organization</option>';
             iClinic.innerHTML = '';
             pClinic.innerHTML = '';
 
@@ -607,7 +599,6 @@
             });
             if (clinicsList.includes(currentVal)) fClinic.value = currentVal;
 
-            // Update datalist dokter
             const dl = document.getElementById('doctorDatalist');
             const docNames = Array.from(new Set(matrixRows.map(r => r.nama))).sort();
             dl.innerHTML = docNames.map(n => `<option value="${n}">`).join('');
@@ -694,7 +685,6 @@
             }
         }
 
-        // --- 4. FILTERING & RENDERING ---
         function getFilteredShifts() {
             const clinic = document.getElementById('filterClinic').value;
             const poli = document.getElementById('filterPoli').value;
@@ -735,17 +725,16 @@
             const lanjut = shifts.filter(s => s.punctuality === 'Lanjut Jaga').length;
             const subShifts = shifts.filter(s => s.statusIkatan.toLowerCase() === 'pengganti').length;
 
-            // Rasio tepat waktu dihitung dari shift reguler yang memiliki jam datang (bukan lanjutan LANJUT)
             const regulerCount = onTime + late;
             const onTimeRate = regulerCount > 0 ? Math.round((onTime / regulerCount) * 100) : 0;
             const activeClinics = new Set(shifts.map(s => s.klinik)).size;
 
             document.getElementById('kpiTotalShift').innerText = total;
-            document.getElementById('kpiClinicCount').innerText = `${activeClinics} Cabang Aktif`;
+            document.getElementById('kpiClinicCount').innerText = `${activeClinics} Organization Aktif`;
             document.getElementById('kpiOnTimeRate').innerText = `${onTimeRate}%`;
             document.getElementById('kpiOnTimeDetail').innerText = `${onTime} Tepat Waktu dari ${regulerCount} Jam Masuk`;
             document.getElementById('kpiLanjutCount').innerText = lanjut;
-            document.getElementById('kpiLanjutDetail').innerText = `Shift lanjutan 24 jam (LANJUT)`;
+            document.getElementById('kpiLanjutDetail').innerText = `Shift lanjut jaga (LANJUT)`;
             document.getElementById('kpiSubCount').innerText = subShifts;
             document.getElementById('kpiLateDetail').innerText = `${late} Shift Terlambat (>10 mnt)`;
 
@@ -858,7 +847,6 @@
             const tbody = document.getElementById('doctorRecapTableBody');
             tbody.innerHTML = '';
 
-            // Kelompokkan berdasarkan nama dokter + klinik
             const map = new Map();
             shifts.forEach(s => {
                 const key = `${s.nama}__${s.klinik}`;
@@ -930,7 +918,6 @@
             }
         }
 
-        // --- 5. INPUT / UPDATE SHIFT KE MATRIKS SHEETS ---
         function openInputModal() {
             document.getElementById('inputModal').classList.remove('hidden');
             document.getElementById('inputModal').classList.add('flex');
@@ -955,7 +942,6 @@
             const checkOutVal = document.getElementById('inpCheckOut').value.trim();
             const notesVal = document.getElementById('inpNotes').value.trim();
 
-            // Update data lokal dulu
             let existingDoc = matrixRows.find(r => r.nama.toLowerCase() === docNameVal.toLowerCase() && normalizeClinic(r.klinik) === clinicVal);
             if (!existingDoc) {
                 existingDoc = {
@@ -984,7 +970,6 @@
             rebuildFlatShifts();
             renderAll();
 
-            // Kirim ke Google Apps Script
             if (APPS_SCRIPT_URL) {
                 try {
                     const payload = {
@@ -1016,7 +1001,6 @@
             e.target.reset();
         }
 
-        // --- 6. PRINT / SAVE TO PDF ENGINE ---
         function openPrintModal() {
             const currentClinic = document.getElementById('filterClinic').value;
             if (currentClinic !== 'ALL') document.getElementById('printClinicSelect').value = currentClinic;
@@ -1052,7 +1036,7 @@
 
             if (mode === 'CLINIC_DETAIL') {
                 const cShifts = flatShifts.filter(s => s.klinik === clinicVal);
-                document.getElementById('printDocTitle').innerText = `LAPORAN REKAP ABSENSI DOKTER — CABANG ${clinicVal}`;
+                document.getElementById('printDocTitle').innerText = `LAPORAN REKAP ABSENSI DOKTER — ORGANIZATION ${clinicVal}`;
                 document.getElementById('printDocSubtitle').innerText = `Sumber Data: ${SHEET_TAB_NAME} | Total Shift Terlaksana: ${cShifts.length} Shift`;
 
                 const onTime = cShifts.filter(s => s.punctuality === 'Tepat Waktu').length;
@@ -1067,7 +1051,6 @@
                     <div class="border border-slate-300 rounded p-2.5 bg-indigo-50"><div class="text-[10px] uppercase text-indigo-700 font-bold">Lanjut Jaga / Pengganti</div><div class="text-base font-bold text-indigo-800">${lanjut} Lanjut | ${sub} Pengganti</div></div>
                 `;
 
-                // Rekap per dokter di klinik terpilih
                 const docMap = new Map();
                 cShifts.forEach(s => {
                     if (!docMap.has(s.nama)) {
@@ -1099,21 +1082,21 @@
                         <thead>
                             <tr>
                                 <th class="w-8 text-center">No</th>
-                                <th>Nama Dokter</th>
-                                <th>Poli</th>
-                                <th class="text-center">Ikatan</th>
+                                <th>Full Name</th>
+                                <th>Job Position</th>
+                                <th class="text-center">Status Dokter</th>
                                 <th class="text-center">Total Shift</th>
                                 <th class="text-center">Tepat Waktu</th>
                                 <th class="text-center">Terlambat</th>
                                 <th class="text-center">Lanjut Jaga</th>
-                                <th>Keterangan / Catatan HRD</th>
+                                <th>KETERANGAN</th>
                             </tr>
                         </thead>
                         <tbody>${rowsHtml}</tbody>
                     </table>
                 `;
             } else {
-                document.getElementById('printDocTitle').innerText = `REKAPITULASI BULANAN ABSENSI DOKTER (SELURUH CABANG)`;
+                document.getElementById('printDocTitle').innerText = `REKAPITULASI BULANAN ABSENSI DOKTER (SELURUH ORGANIZATION)`;
                 document.getElementById('printDocSubtitle').innerText = `Sumber Data: ${SHEET_TAB_NAME} | Total Seluruh Shift: ${flatShifts.length} Shift`;
 
                 const totalAll = flatShifts.length;
@@ -1154,7 +1137,7 @@
                         <thead>
                             <tr>
                                 <th class="w-8 text-center">No</th>
-                                <th>Kode Cabang Klinik</th>
+                                <th>Organization</th>
                                 <th class="text-center">Total Shift</th>
                                 <th class="text-center">Tepat Waktu</th>
                                 <th class="text-center">Terlambat</th>
@@ -1171,7 +1154,6 @@
             setTimeout(() => { window.print(); }, 250);
         }
 
-        // --- 7. EXPORT EXCEL ---
         function exportToExcel() {
             const shifts = getFilteredShifts();
             const ws = XLSX.utils.json_to_sheet(shifts);
