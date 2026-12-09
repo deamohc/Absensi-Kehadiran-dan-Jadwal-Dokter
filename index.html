@@ -488,7 +488,8 @@
 
     <script>
         const DEFAULT_CLINICS = ["CKG", "CTM", "MGM24", "MJ", "MM", "PM"];
-        let APPS_SCRIPT_URL = localStorage.getItem('clinicMatrixScriptUrl') || "";
+        const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyZU6avCAM4RYKMq0POT82aku4lEKhlSqQ2beoPmyytQ07aJMC_HgDKhqHchrouAQdg/exec";
+        let APPS_SCRIPT_URL = localStorage.getItem('clinicMatrixScriptUrl') || DEFAULT_SCRIPT_URL;
         
         // Menyimpan data per nama tab: { "Absensi_Oktober_2026": [ ...rows ], "Absensi_November_2026": [ ...rows ] }
         let sheetsDataMap = {
