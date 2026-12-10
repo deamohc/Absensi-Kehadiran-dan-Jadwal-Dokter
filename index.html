@@ -94,7 +94,7 @@
                 <div class="relative">
                     <label class="block text-xs font-semibold text-slate-500 mb-1">Periode / Tab Bulan</label>
                     <button type="button" onclick="toggleMonthDropdown()" id="monthDropdownBtn" class="border border-blue-300 bg-blue-50/60 hover:bg-blue-50 text-blue-900 rounded-lg px-3 py-1.5 text-sm font-semibold flex items-center justify-between gap-2 min-w-[205px]">
-                        <span id="monthDropdownLabel">Semua Bulan (1 Tab)</span>
+                        <span id="monthDropdownLabel">Semua Bulan</span>
                         <i class="fa-solid fa-chevron-down text-xs text-blue-600"></i>
                     </button>
                     <!-- Multi-Month Popover -->
@@ -319,7 +319,7 @@
                     <p>Dashboard akan otomatis mendeteksi dan menarik seluruh tab matriks bulanan di dalam file Google Sheets kamu (misal: <code>Absensi_Oktober_2026</code>, <code>Absensi_November_2026</code>, dst).</p>
                 </div>
                 <div class="flex justify-between items-center pt-2">
-                    <button type="button" onclick="disconnectUrl()" class="text-xs text-rose-600 hover:underline font-semibold">Putuskan Koneksi</button>
+                    <button type="button" onclick="disconnectUrl()" class="text-xs text-rose-600 hover:underline font-semibold">Reset ke Default URL</button>
                     <div class="flex gap-2">
                         <button type="button" onclick="closeConfigModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
                         <button type="button" onclick="saveAndSyncUrl()" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg">Simpan & Sync Semua Bulan</button>
@@ -487,11 +487,15 @@
     </div>
 
     <script>
+        // =========================================================================
+        // PENGATURAN URL APPS SCRIPT PERMANEN (AGAR BISA DIAKSES DARI MANA SAJA)
+        // Tempelkan URL Web App (/exec) milikmu di dalam tanda kutip di bawah ini:
+        // =========================================================================
+        const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwQEVqtqcooCphWp7hdMMYnhDJYrXz5juJWJG132pN_XepZPD_cGbRq7g7ZF1CtPwQ_/exec"; 
+
         const DEFAULT_CLINICS = ["CKG", "CTM", "MGM24", "MJ", "MM", "PM"];
-        const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyZU6avCAM4RYKMq0POT82aku4lEKhlSqQ2beoPmyytQ07aJMC_HgDKhqHchrouAQdg/exec";
         let APPS_SCRIPT_URL = localStorage.getItem('clinicMatrixScriptUrl') || DEFAULT_SCRIPT_URL;
         
-        // Menyimpan data per nama tab: { "Absensi_Oktober_2026": [ ...rows ], "Absensi_November_2026": [ ...rows ] }
         let sheetsDataMap = {
             "Absensi_Oktober_2026": [
                 {
@@ -524,6 +528,14 @@
             return tabName.replace(/^Absensi_/i, '').replace(/_/g, ' ');
         }
 
+        function isInvalidOrganization(val) {
+            const clean = String(val || "").trim();
+            if (!clean || clean.toUpperCase() === "LAINNYA") return true;
+            // Tolak jika hanya berisi angka, tanda baca, desimal, atau format jam (08:00 / 08.00)
+            if (/^[\d.,:\s-]+$/.test(clean)) return true;
+            return false;
+        }
+
         function normalizePoli(p) {
             if (!p) return "Dokter Umum";
             const clean = String(p).trim();
@@ -532,7 +544,7 @@
         }
 
         function normalizeClinic(c) {
-            return String(c || "LAINNYA").trim().toUpperCase();
+            return String(c || "").trim().toUpperCase();
         }
 
         function evaluateShiftPunctuality(datang, pulang) {
@@ -580,6 +592,8 @@
                 const rows = sheetsDataMap[sheetName] || [];
                 rows.forEach(doc => {
                     const klinik = normalizeClinic(doc.klinik);
+                    if (isInvalidOrganization(klinik)) return;
+
                     const poli = normalizePoli(doc.poli);
                     const statusIkatan = String(doc.statusIkatan || "Tetap").trim();
 
@@ -704,7 +718,8 @@
 
             Object.values(sheetsDataMap).forEach(rows => {
                 (rows || []).forEach(r => {
-                    if (r.klinik) clinicsSet.add(normalizeClinic(r.klinik));
+                    const cNorm = normalizeClinic(r.klinik);
+                    if (!isInvalidOrganization(cNorm)) clinicsSet.add(cNorm);
                     if (r.nama) docNamesSet.add(r.nama);
                 });
             });
@@ -766,11 +781,12 @@
         }
 
         function disconnectUrl() {
-            APPS_SCRIPT_URL = "";
             localStorage.removeItem('clinicMatrixScriptUrl');
-            document.getElementById('appsScriptUrlInput').value = "";
+            APPS_SCRIPT_URL = DEFAULT_SCRIPT_URL;
+            document.getElementById('appsScriptUrlInput').value = APPS_SCRIPT_URL;
             updateConnectionBadge();
             closeConfigModal();
+            if (APPS_SCRIPT_URL) syncFromGoogleSheets();
         }
 
         async function syncFromGoogleSheets() {
@@ -783,7 +799,6 @@
             icon.classList.add('fa-spin');
 
             try {
-                // Meminta mode all=true agar Apps Script mengirim semua tab bulan sekaligus
                 const targetUrl = `${APPS_SCRIPT_URL}?mode=all`;
                 const response = await fetch(targetUrl);
                 const result = await response.json();
@@ -792,7 +807,6 @@
                     sheetsDataMap = result.sheets;
                     availableSheets = Object.keys(sheetsDataMap);
                     
-                    // Pertahankan tab yang dipilih jika masih ada, atau pilih semua
                     const validSelected = Array.from(selectedSheets).filter(s => availableSheets.includes(s));
                     if (validSelected.length > 0) {
                         selectedSheets = new Set(validSelected);
@@ -810,7 +824,7 @@
                 }
             } catch (err) {
                 console.error("Sync error:", err);
-                alert("Gagal terhubung ke Google Apps Script. Pastikan kode Apps Script sudah di-update ke versi Multi-Bulan dan di-Deploy (New Version).");
+                alert("Gagal terhubung ke Google Apps Script. Pastikan kode Apps Script sudah di-Deploy (New Version) dengan akses 'Anyone'.");
             } finally {
                 icon.classList.remove('fa-spin');
             }
@@ -870,7 +884,6 @@
             document.getElementById('kpiSubCount').innerText = subShifts;
             document.getElementById('kpiLateDetail').innerText = `${late} Shift Terlambat (>10 mnt)`;
 
-            // 1. Doughnut Chart
             const ctx = document.getElementById('statusChart').getContext('2d');
             if (statusChartInstance) statusChartInstance.destroy();
             statusChartInstance = new Chart(ctx, {
@@ -890,7 +903,6 @@
                 }
             });
 
-            // 2. Bar Chart Tren Antar Bulan
             const trendCtx = document.getElementById('monthlyTrendChart').getContext('2d');
             if (trendChartInstance) trendChartInstance.destroy();
 
